@@ -106,6 +106,9 @@ npx @gtmagentcy/aai demo     # a demo site with all three taps and ~100 simulate
 npx @gtmagentcy/aai serve    # the dashboard and collector on your machine
 ```
 
+- **Flows:** draw the job an agent does on your site as boxes, like a Zapier zap. Each box says
+  which events count, what done means (a rule, and in your words) and where it happens; live events
+  mark it working, waiting or failing. Start from self-serve sign-up, booked demo or checkout.
 - **Agent funnel:** journeys per step and per agent, where they stop and the fix for each
   (copyable as a prompt for your coding agent), time to first value, signups from the agent path,
   and a live feed.

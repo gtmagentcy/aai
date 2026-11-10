@@ -242,7 +242,7 @@
   }
   function measureNav(route) {
     var M = window.AAIMeasure;
-    return "<h2>Measure</h2>" + link("funnel", "↘", "Agent funnel", M ? M.badge() : "", route === "funnel" || route === "journey", "is-build") +
+    return "<h2>Measure</h2>" + link("flows", "⇣", "Flows", "", route === "flows", "is-build") + link("funnel", "↘", "Agent funnel", M ? M.badge() : "", route === "funnel" || route === "journey", "is-build") +
       link("install", "⌁", "Install the taps", "", route === "install", "is-build") + link("ask", "?", "Ask your agent", "", route === "ask", "is-build");
   }
   function link(r, n, label, count, cur, cls) {

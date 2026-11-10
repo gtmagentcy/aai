@@ -11,6 +11,9 @@
  *   GET  /api/journey?key               one journey, in order
  *   GET  /api/stream                    live events (Server-Sent Events)
  *   GET  /api/snippets?site             install code per stack
+ *   GET  /api/flows                     saved flows and the templates
+ *   POST /api/flows {flow} | {template, site} | {delete: id}   create, save or delete a flow
+ *   GET  /api/flow-status?id&days       each box: entered, done, last done, working or not
  *   POST /mcp                           the dashboard as an MCP server (read-only)
  *
  * Collector (open to any client when --host is set, so deployed sites can report):
@@ -28,6 +31,7 @@ import { mcpHandler } from "../collector/mcp.js";
 import { snippets } from "../collector/snippets.js";
 import { FIXES } from "../lib/fixes.js";
 import { agentById, STEP_IDS } from "../lib/agents.js";
+import { openFlows } from "../collector/flows-store.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STATIC = { "/": "app/index.html", "/aai.js": "pixel/aai.js" };
@@ -42,7 +46,8 @@ export async function serve({ first = null, port = 4319, dir, data, host = "127.
   const outDir = dir ? path.resolve(dir) : null;
   const store = await openStore(data ? { dir: path.resolve(data) } : {});
   let origin = `http://localhost:${port}`;
-  const mcp = mcpHandler({ store, get origin() { return origin; }, report: () => current });
+  const flows = await openFlows(store.dir);
+  const mcp = mcpHandler({ store, flows, get origin() { return origin; }, report: () => current });
   const hits = new Map(); // per-IP rate limit for /e, in memory only
 
   const server = http.createServer(async (req, res) => {
@@ -86,6 +91,16 @@ export async function serve({ first = null, port = 4319, dir, data, host = "127.
         return j ? send(200, { ...j, steps: [...j.steps], reached: STEP_IDS.slice(0, STEP_IDS.indexOf(j.furthest) + 1), label: agentById(j.agent).label }) : send(404, { error: "No such journey." });
       }
       if (url.pathname === "/api/snippets") return send(200, snippets({ site: url.searchParams.get("site") || "yoursite", collector: url.searchParams.get("collector") || origin }));
+      if (url.pathname === "/api/flows" && req.method === "POST") {
+        const b = await json();
+        if (b.delete) return send(200, { ok: await flows.remove(String(b.delete)) });
+        return send(200, await (b.template ? flows.create(b.template, b.site) : flows.save(b.flow)));
+      }
+      if (url.pathname === "/api/flows") return send(200, { flows: flows.list(), templates: flows.templates() });
+      if (url.pathname === "/api/flow-status") {
+        const st = flows.status(url.searchParams.get("id"), store.events(), +url.searchParams.get("days") || 30);
+        return st ? send(200, st) : send(404, { error: "No such flow." });
+      }
       if (url.pathname === "/api/stream") {
         res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
         res.write(": ok\n\n");

@@ -2,7 +2,8 @@
  * The dashboard as an MCP server (Streamable HTTP, stateless, read-only), so the owner's own
  * agent can ask about the agent funnel and fetch the fix. POST /mcp on the local app.
  *
- * Tools: list_sites, get_funnel, get_drop_offs, get_journey, get_fix_prompt, get_install_snippet
+ * Tools: list_sites, get_funnel, get_drop_offs, get_journey, get_fix_prompt, get_install_snippet,
+ *        list_flows, get_flow_status
  */
 import { FIXES } from "../lib/fixes.js";
 import { STEP_IDS } from "../lib/agents.js";
@@ -14,6 +15,8 @@ const TOOLS = [
   { name: "get_drop_offs", description: "Where agent journeys stop, biggest loss first, with the agents that stopped there and the fix for each.", inputSchema: { type: "object", properties: { site: { type: "string" }, days: { type: "number", default: 30 } } } },
   { name: "get_journey", description: "One agent journey, event by event (from get_funnel's recent list).", inputSchema: { type: "object", properties: { key: { type: "string" } }, required: ["key"] } },
   { name: "get_fix_prompt", description: "A prompt for a coding agent that fixes the drop-off at a step.", inputSchema: { type: "object", properties: { step: { type: "string", enum: STEP_IDS } }, required: ["step"] } },
+  { name: "list_flows", description: "The flows the owner drew in the dashboard: each box's filter, definition of done and where it happens.", inputSchema: { type: "object", properties: {} } },
+  { name: "get_flow_status", description: "Whether each box of a flow is working: events that entered it, events that got it done, the last one done and by which agent, errors, and the first box that isn't working.", inputSchema: { type: "object", properties: { flow: { type: "string", description: "The flow's id or name" }, days: { type: "number", default: 30 } }, required: ["flow"] } },
   { name: "get_install_snippet", description: "The code to install the AAI taps for a stack.", inputSchema: { type: "object", properties: { stack: { type: "string", enum: ["html", "express", "nextjs", "cloudflare", "vercel", "firebase", "mcp", "logs"] }, site: { type: "string" }, collector: { type: "string" } }, required: ["stack"] } },
 ];
 
@@ -26,7 +29,7 @@ export function fixFor(step, report) {
   return { title: fx.title, fix: fx.fix, prompt: fx.prompt };
 }
 
-export function mcpHandler({ store, origin, report = () => null }) {
+export function mcpHandler({ store, flows = null, origin, report = () => null }) {
   const call = (name, a = {}) => {
     switch (name) {
       case "list_sites": return store.sites();
@@ -34,6 +37,8 @@ export function mcpHandler({ store, origin, report = () => null }) {
       case "get_drop_offs": return store.funnel({ site: a.site, days: a.days || 30 }).dropOffs.map((d) => ({ ...d, fix: fixFor(d.to, report()) }));
       case "get_journey": { const j = store.journey(a.key); return j ? { ...j, steps: [...j.steps] } : { error: "No journey with that key." }; }
       case "get_fix_prompt": return fixFor(a.step, report()) || { error: "Unknown step." };
+      case "list_flows": return flows ? flows.list() : [];
+      case "get_flow_status": return (flows && flows.status(a.flow, store.events(), a.days || 30)) || { error: "No flow with that id or name. Try list_flows." };
       case "get_install_snippet": { const s = snippets({ site: a.site || "yoursite", collector: a.collector || origin })[a.stack]; return s || { error: "Unknown stack." }; }
       default: throw Object.assign(new Error("Unknown tool"), { code: -32602 });
     }
