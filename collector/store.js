@@ -69,6 +69,25 @@ function filter(events, { site, days = 30, now = Date.now(), test = false } = {}
 }
 
 /**
+ * The same request reported twice, once by the server tap and once from the hosting logs: keep the
+ * server tap's copy (it carries the session the action tap shares) and drop the log's.
+ */
+export function dedupe(events, windowMs = 5000) {
+  const key = (e) => [e.site, e.agent, String(e.method || "GET").toUpperCase(), e.path, e.status].join("|");
+  const server = new Map();
+  for (const e of events) {
+    if (e.event !== "request" || e.source !== "server") continue;
+    if (!server.has(key(e))) server.set(key(e), []);
+    server.get(key(e)).push(Date.parse(e.ts));
+  }
+  return events.filter((e) => {
+    if (e.event !== "request" || e.source !== "log") return true;
+    const t = Date.parse(e.ts);
+    return !(server.get(key(e)) || []).some((x) => Math.abs(x - t) <= windowMs);
+  });
+}
+
+/**
  * Journeys: events joined by session id and by claim id (cid). An MCP session that issues a cid,
  * and the signup that carries it, become one journey. Events with neither stand alone.
  */
@@ -118,7 +137,7 @@ const median = (xs) => { if (!xs.length) return null; const s = [...xs].sort((a,
 
 /** Everything the Funnel page draws. A journey counts at a step if it reached that step or any later one. */
 export function funnel(all, opts = {}) {
-  const events = filter(all, opts);
+  const events = dedupe(filter(all, opts));
   const js = [...journeys(events).values()];
   const idx = (s) => STEP_IDS.indexOf(s);
   const reached = (j, s) => j.furthest && idx(j.furthest) >= idx(s);
