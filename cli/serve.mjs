@@ -47,7 +47,7 @@ export async function serve({ first = null, port = 4319, dir, data, host = "127.
   const store = await openStore(data ? { dir: path.resolve(data) } : {});
   let origin = `http://localhost:${port}`;
   const flows = await openFlows(store.dir);
-  const mcp = mcpHandler({ store, flows, get origin() { return origin; }, report: () => current });
+  const mcp = mcpHandler({ store, flows, get origin() { return origin; }, report: () => current, lint });
   const hits = new Map(); // per-IP rate limit for /e, in memory only
 
   const server = http.createServer(async (req, res) => {
@@ -112,7 +112,7 @@ export async function serve({ first = null, port = 4319, dir, data, host = "127.
       if (url.pathname === "/mcp") {
         if (req.method !== "POST") return send(405, { error: "POST JSON-RPC to /mcp." });
         const body = await json();
-        const out = Array.isArray(body) ? body.map(mcp).filter(Boolean) : mcp(body);
+        const out = Array.isArray(body) ? (await Promise.all(body.map(mcp))).filter(Boolean) : await mcp(body);
         if (!out || (Array.isArray(out) && !out.length)) return send(202, "", "text/plain");
         return send(200, out);
       }
