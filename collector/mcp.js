@@ -16,7 +16,7 @@ const TOOLS = [
   { name: "get_journey", description: "One agent journey, event by event (from get_funnel's recent list).", inputSchema: { type: "object", properties: { key: { type: "string" } }, required: ["key"] } },
   { name: "get_fix_prompt", description: "A prompt for a coding agent that fixes the drop-off at a step.", inputSchema: { type: "object", properties: { step: { type: "string", enum: STEP_IDS } }, required: ["step"] } },
   { name: "list_flows", description: "The flows the owner drew in the dashboard: each box's filter, definition of done and where it happens.", inputSchema: { type: "object", properties: {} } },
-  { name: "get_flow_status", description: "Whether each box of a flow is working: events that entered it, events that got it done, the last one done and by which agent, errors, and the first box that isn't working.", inputSchema: { type: "object", properties: { flow: { type: "string", description: "The flow's id or name" }, days: { type: "number", default: 30 } }, required: ["flow"] } },
+  { name: "get_flow_status", description: "Whether each box of a flow is working. Journeys count at a box only in order (after finishing the box before); journeys that skipped ahead are counted apart. Scripts and crawlers are left out unless the flow includes them. Per box: journeys and events that entered it and got it done, errors in the last 7 days, the last success and the last error, and the newest events behind each number (evidence). Plus the first box that isn't working.", inputSchema: { type: "object", properties: { flow: { type: "string", description: "The flow's id or name" }, days: { type: "number", default: 30 }, evidence: { type: "number", default: 5, description: "How many events to list behind each number" } }, required: ["flow"] } },
   { name: "get_install_snippet", description: "The code to install the AAI taps for a stack.", inputSchema: { type: "object", properties: { stack: { type: "string", enum: ["html", "express", "nextjs", "cloudflare", "vercel", "firebase", "mcp", "logs"] }, site: { type: "string" }, collector: { type: "string" } }, required: ["stack"] } },
 ];
 
@@ -38,7 +38,7 @@ export function mcpHandler({ store, flows = null, origin, report = () => null })
       case "get_journey": { const j = store.journey(a.key); return j ? { ...j, steps: [...j.steps] } : { error: "No journey with that key." }; }
       case "get_fix_prompt": return fixFor(a.step, report()) || { error: "Unknown step." };
       case "list_flows": return flows ? flows.list() : [];
-      case "get_flow_status": return (flows && flows.status(a.flow, store.events(), a.days || 30)) || { error: "No flow with that id or name. Try list_flows." };
+      case "get_flow_status": return (flows && flows.status(a.flow, store.events(), a.days || 30, Math.max(0, Math.min(50, a.evidence ?? 5)))) || { error: "No flow with that id or name. Try list_flows." };
       case "get_install_snippet": { const s = snippets({ site: a.site || "yoursite", collector: a.collector || origin })[a.stack]; return s || { error: "Unknown stack." }; }
       default: throw Object.assign(new Error("Unknown tool"), { code: -32602 });
     }
