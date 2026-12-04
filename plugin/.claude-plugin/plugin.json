@@ -1,6 +1,6 @@
 {
   "name": "aai",
-  "version": "0.5.0",
+  "version": "0.4.2",
   "description": "AAI (Agent Application Interface): score a site for AI agents, fix it in your repo, and measure the agent funnel.",
   "author": {
     "name": "GTMagentcy",

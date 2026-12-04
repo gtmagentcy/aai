@@ -174,6 +174,6 @@ export async function serve({ first = null, port = 4319, dir, data, host = "127.
     const cmd = process.platform === "darwin" ? ["open", [at]] : process.platform === "win32" ? ["cmd", ["/c", "start", "", at]] : ["xdg-open", [at]];
     try { spawn(cmd[0], cmd[1], { stdio: "ignore", detached: true }).unref(); } catch {}
   }
-  server.store = store; server.origin = origin;
+  server.store = store; server.flows = flows; server.origin = origin;
   return server;
 }

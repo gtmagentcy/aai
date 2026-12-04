@@ -3,7 +3,7 @@
  * Reads public pages only (about a dozen requests). Used by the CLI, the local app and the hosted
  * MCP server, which passes its own `fetch` (one that refuses private addresses).
  */
-const UA_DEFAULT = "aai-lint/0.2 (+https://github.com/gtmagentcy/aai)";
+const UA_DEFAULT = "aai-lint/0.4 (+https://github.com/gtmagentcy/aai)";
 
 export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAgent } = {}) {
   const base = new URL(/^https?:\/\//.test(target) ? target : `https://${target}`);

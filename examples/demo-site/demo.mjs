@@ -136,6 +136,8 @@ export async function runDemo(common) {
   const dash = await serve({ ...common, open: false });
   const { origin } = await demoSite({ collector: dash.origin, port: 4400 });
   console.log(`  Demo site (Roomly, invented): ${origin}  ·  server, action and browser taps installed`);
+  // Flows is the first screen a new user looks for: start the demo with the sign-up flow built.
+  if (!dash.flows.list().some((f) => f.site === SITE)) await dash.flows.create("saas", SITE);
   const n = await simulate({ origin, collector: dash.origin });
   await new Promise((r) => setTimeout(r, 400));
   const f = dash.store.funnel({ site: SITE });
@@ -146,5 +148,6 @@ export async function runDemo(common) {
     const c = process.platform === "darwin" ? ["open", [at]] : ["xdg-open", [at]];
     try { spawn(c[0], c[1], { stdio: "ignore", detached: true }).unref(); } catch {}
   }
+  console.log(`  Flow:   ${dash.origin}/#flows  (Self-serve sign-up, live on the demo's events)`);
   console.log(`  Open ${dash.origin}/#funnel/${SITE}. Run a real agent at the demo site too; Ctrl+C to stop.\n`);
 }

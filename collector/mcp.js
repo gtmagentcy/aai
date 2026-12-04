@@ -8,6 +8,8 @@
 import { FIXES } from "../lib/fixes.js";
 import { STEP_IDS } from "../lib/agents.js";
 import { snippets } from "./snippets.js";
+import { createRequire } from "node:module";
+const VERSION = createRequire(import.meta.url)("../package.json").version;
 
 const TOOLS = [
   { name: "lint_site", description: "Check a site against the AAI spec, the same lint as `npx @gtmagentcy/aai <site>`: llms.txt, agents.md, OpenAPI, the MCP card, robots rules, forms an agent can use. Returns each check (passed or not, with the fix) and the 75-point estimate. Fetches the site's public pages; writes nothing.", inputSchema: { type: "object", properties: { url: { type: "string", description: "The site, e.g. https://example.com" } }, required: ["url"] } },
@@ -58,7 +60,7 @@ export function mcpHandler({ store, flows = null, origin, report = () => null, l
   return async function handle(msg) {
     const { id, method, params } = msg || {};
     const ok = (result) => ({ jsonrpc: "2.0", id, result });
-    if (method === "initialize") return ok({ protocolVersion: params?.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "aai-local", version: "0.3.0" } });
+    if (method === "initialize") return ok({ protocolVersion: params?.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "aai-local", version: VERSION } });
     if (method === "notifications/initialized" || id === undefined) return null;
     if (method === "ping") return ok({});
     if (method === "tools/list") return ok({ tools: TOOLS });
