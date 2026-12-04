@@ -29,7 +29,7 @@ catch (e) { console.error(e.message); process.exit(2); }
 
 if (flags.has("--json")) {
   console.log(JSON.stringify(result, null, 2));
-  process.exit(0);
+  process.exit(flags.has("--strict") && result.passed < result.total ? 1 : 0);
 }
 
 const tty = process.stdout.isTTY;
