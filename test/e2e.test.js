@@ -26,6 +26,16 @@ test("demo site → three taps → collector → funnel, journey, MCP", async ()
     assert.equal(tag.headers.get("access-control-allow-origin"), "*");
     const m = await (await fetch(dash.origin + "/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_fix_prompt", arguments: { step: "rules" } } }) })).json();
     assert.match(m.result.content[0].text, /agents\.md/);
+    const rpc = async (name, args) => JSON.parse((await (await fetch(dash.origin + "/mcp", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: args } }) })).json()).result.content[0].text);
+    const l = await rpc("lint_site", { url: origin });
+    assert.equal(l.total, l.checks.length);
+    assert.ok(l.checks.find((c) => c.id === "llms-txt"), "the lint ran against the demo site");
+    assert.match((await rpc("lint_site", { url: "not a site" })).error, /Give a site/);
+    await fetch(dash.origin + "/api/flows", { method: "POST", body: JSON.stringify({ template: "saas", site: "roomly-demo" }) });
+    const fl = await rpc("list_flows", {});
+    const st = await rpc("get_flow_status", { flow: fl[0].id, evidence: 2 });
+    assert.equal(st.nodes.length, fl[0].nodes.length);
+    assert.ok(st.nodes.every((x) => x.evidence.done.length <= 2));
   } finally {
     server.close(); dash.close();
   }
