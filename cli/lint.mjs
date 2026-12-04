@@ -1,12 +1,13 @@
 /**
  * The AAI lint as a module: lint(url) -> { url, checked, meta, checks, passed, total, estimate }.
- * Reads public pages only (about a dozen requests). Used by the CLI and by the local app.
+ * Reads public pages only (about a dozen requests). Used by the CLI, the local app and the hosted
+ * MCP server, which passes its own `fetch` (one that refuses private addresses).
  */
 const UA_DEFAULT = "aai-lint/0.2 (+https://github.com/gtmagentcy/aai)";
 
-export async function lint(target) {
+export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAgent } = {}) {
   const base = new URL(/^https?:\/\//.test(target) ? target : `https://${target}`);
-  const UA = UA_DEFAULT;
+  const UA = userAgent || UA_DEFAULT;
   const AI_BOTS = ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "OAI-SearchBot"];
   const BOOKING = /(calendly\.com|cal\.com|calendar\.app\.google|savvycal\.com|meetings\.hubspot\.com|zcal\.co|tidycal\.com|chilipiper\.com)/i;
 
@@ -15,7 +16,7 @@ export async function lint(target) {
     try {
       const ctl = new AbortController();
       const t = setTimeout(() => ctl.abort(), 10000);
-      const res = await fetch(url, { method, headers: { "user-agent": UA, ...headers }, body, redirect: "follow", signal: ctl.signal });
+      const res = await fetchImpl(url, { method, headers: { "user-agent": UA, ...headers }, body, redirect: "follow", signal: ctl.signal });
       clearTimeout(t);
       const text = (await res.text()).slice(0, 2_000_000);
       return { url: res.url, status: res.status, ok: res.ok, type: res.headers.get("content-type") || "", text };

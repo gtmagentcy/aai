@@ -50,7 +50,10 @@
     "./taps/core.js": "./taps/core.js",
     "./lib/agents.js": "./lib/agents.js",
     "./collector/store.js": "./collector/store.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./lib/generate.js": "./lib/generate.js",
+    "./lib/fixes.js": "./lib/fixes.js",
+    "./cli/lint.mjs": "./cli/lint.mjs"
   },
   "scripts": {
     "start": "node cli/aai.mjs serve",
