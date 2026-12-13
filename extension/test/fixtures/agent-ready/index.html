@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acme Quotes: instant freight quotes for small shippers</title>
+  <meta name="description" content="Acme Quotes gives small shippers an instant, binding freight quote in under a minute, with no account needed. Book a pickup when you're ready.">
+  <link rel="canonical" href="http://127.0.0.1:__PORT__/">
+  <link rel="icon" href="/favicon.png">
+  <meta property="og:title" content="Acme Quotes">
+  <meta property="og:description" content="Instant, binding freight quotes for small shippers.">
+  <meta property="og:image" content="http://127.0.0.1:__PORT__/og.png">
+  <meta property="og:url" content="http://127.0.0.1:__PORT__/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Acme Quotes">
+  <meta name="twitter:description" content="Instant freight quotes.">
+  <meta name="twitter:image" content="http://127.0.0.1:__PORT__/og.png">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Acme Quotes","url":"http://127.0.0.1:__PORT__/","email":"hello@acme.example"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"Instant freight quote","provider":{"@type":"Organization","name":"Acme Quotes"}}</script>
+</head>
+<body>
+  <header><nav><a href="/">Home</a> <a href="/pricing">Pricing</a> <a href="/about">About</a> <a href="/docs">Docs</a> <a href="/blog">Blog</a> <a href="/careers">Careers</a> <a href="/security">Security</a> <a href="/status">Status</a> <a href="/terms">Terms</a> <a href="/privacy">Privacy</a> <a href="/contact">Contact</a></nav></header>
+  <main>
+    <h1>Instant freight quotes for small shippers</h1>
+    <p>Acme Quotes prices a pallet shipment between any two US zip codes in under a minute. The quote is binding for seven days, and you do not need an account to get one. Tell us the origin, the destination, the weight and the number of pallets, and we return a price, a transit time and a reference you can book with later.</p>
+    <h2>How it works</h2>
+    <p>Enter the shipment details in the form below. We check rates from twelve regional carriers and return the cheapest one that meets your pickup date. Agents acting for a shipper can submit the same form as a plain POST and get JSON back.</p>
+    <img src="/truck.png" alt="A box truck at a loading dock" width="400" height="200">
+    <img src="/map.png" alt="Coverage map of the lower 48 states" width="400" height="200">
+    <h2>Get a quote</h2>
+    <form action="/api/quote" method="post">
+      <label>Origin zip <input name="origin"></label>
+      <label>Destination zip <input name="destination"></label>
+      <label>Weight (lb) <input name="weight"></label>
+      <button type="submit">Get my quote</button>
+    </form>
+    <h2>Talk to a person</h2>
+    <p>Prefer a call? <a href="https://calendly.com/acme-quotes/15min">Book fifteen minutes</a> or write to <a href="mailto:hello@acme.example">hello@acme.example</a>.</p>
+    <h3>What we ship</h3>
+    <p>Palletised freight from 150 to 10,000 pounds, dry van only. We do not ship hazmat, refrigerated goods or household moves. Pickups run Monday to Friday, and most lanes deliver in two to five business days depending on distance and carrier capacity.</p>
+  </main>
+  <footer><p>Acme Quotes, 1 Dock Street, Wilmington DE. <a href="/contact">Contact</a></p></footer>
+</body>
+</html>

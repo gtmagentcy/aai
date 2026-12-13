@@ -125,6 +125,16 @@ the agent registry: [docs/research/2026-11-09-agent-funnel-tracking.md](docs/res
 the AAI page: plain HTML, one CSS file, one script, reduced-motion safe. Write your own flow and
 put it in your docs.
 
+**6. Check any page from Chrome.** [`extension/`](extension) is AAI Lens, a Chrome extension
+(Manifest V3, side panel, no build step): one click shows a page's SEO meta and its AAI score from
+this lint, the same number as the CLI. Its **Agent run** view replays, as a chat, how an agent
+would handle the site for a customer: it reads llms.txt, tries MCP, the API and a form, hits the
+sign-up gate or reaches first value, reads agents.md, and ends with "recommended and set up" or
+"shortlisted, handed back to you". Every step comes from the scan; no model is called. Load it
+from `chrome://extensions` → Developer mode → Load unpacked → `extension/`.
+
+![AAI Lens: Agent run](extension/docs/screenshots/agent-run.png)
+
 ## Dogfooding
 
 We run AAI on our own site first. [examples/gtmagentcy.md](examples/gtmagentcy.md) is the live
@@ -146,6 +156,7 @@ collector/               the event store, the funnel maths, the dashboard's MCP 
 taps/                    server, action and fetch taps; pixel/aai.js is the browser tag
 test/                    node --test: registry, funnel, end to end
 components/chat-flow/    the animated chat mockup
+extension/               AAI Lens, the Chrome extension: SEO meta, the AAI score, Agent run
 examples/                implementations, ours first
 ```
 
@@ -177,7 +188,7 @@ Fixed scope, fixed fee, never hourly. Start with the free score at https://gtmag
 
 ## License
 
-Code (`cli/`, `components/`, `templates/`): [MIT](LICENSE). Text (`SPEC.md`, `docs/`, `README.md`,
+Code (`cli/`, `components/`, `templates/`, `extension/`): [MIT](LICENSE). The extension bundles Inter (SIL OFL 1.1, `extension/src/fonts/OFL.txt`). Text (`SPEC.md`, `docs/`, `README.md`,
 `examples/`): [CC BY 4.0](LICENSE-docs.md). Quote and adapt it; credit "AAI by GTMagentcy" with a
 link to this repository.
 
