@@ -25,6 +25,6 @@ export async function openFlows(dir) {
       return f;
     },
     async remove(id) { const n = flows.length; flows = flows.filter((f) => f.id !== id); await write(); return flows.length < n; },
-    status(key, events, days = 30) { const f = find(key); return f ? flowStatus(f, events, { days }) : null; },
+    status(key, events, days = 30, evidence = 20) { const f = find(key); return f ? flowStatus(f, events, { days, evidence }) : null; },
   };
 }

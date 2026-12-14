@@ -8,7 +8,7 @@ result before anyone is asked to sign up. Every product already has one. This re
 designing it on purpose: the definition, an open spec, a lint you can run on any site, templates,
 patterns, and the chat-flow component we use to show it.
 
-> Status: **v0.1, a working draft** (8 November 2026). The weights and the patterns will change as
+> Status: **spec v0.2, package 0.4.2** (December 2026). The weights and the patterns will change as
 > more products are built and scored. Issues and pull requests are how they change.
 
 ## Why it matters
@@ -127,6 +127,16 @@ the agent registry: [docs/research/2026-11-09-agent-funnel-tracking.md](docs/res
 **5. Show it.** [`components/chat-flow`](components/chat-flow) is the animated chat mockup from
 the AAI page: plain HTML, one CSS file, one script, reduced-motion safe. Write your own flow and
 put it in your docs.
+
+## Use it inside your agent
+
+AAI is also a hosted MCP server, no install and no auth: `https://gtmagentcy.com/api/aai/mcp`
+(score a site, get the fix per check, draft its llms.txt, agents.md, OpenAPI and MCP card).
+
+- **Claude Code:** `/plugin marketplace add gtmagentcy/aai`, then `/plugin install aai@gtmagentcy`.
+  That adds the server and three skills: `aai-audit`, `aai-implement`, `aai-measure` ([plugin/](plugin)).
+- **Claude, ChatGPT, Codex, Cursor, VS Code:** setup for each at
+  [gtmagentcy.com/aai/docs](https://gtmagentcy.com/aai/docs/).
 
 ## Dogfooding
 

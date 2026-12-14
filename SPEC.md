@@ -40,7 +40,7 @@ browser and without a person reading the page.
 - `robots.txt` SHOULD NOT block the AI user agents the product wants to be found by.
 - The site SHOULD publish `/llms.txt`: what the product does, for whom, and the links to read first.
 - The home page SHOULD carry Organization and Product or Service JSON-LD.
-- The site SHOULD publish `/sitemap.xml`.
+- The site SHOULD publish a sitemap, at `/sitemap.xml` or listed in `robots.txt` with a `Sitemap:` line.
 
 ### 2.2 Act (30 points)
 
@@ -48,7 +48,8 @@ An agent can complete the core job without a screen.
 
 - The core form (demo, quote, sign-up, contact) SHOULD have a real `action` URL that accepts a
   plain `POST` (or `GET`) without JavaScript, and SHOULD return a machine-readable result.
-- A booking link SHOULD be present in the HTML, not only inside a widget.
+- A booking link SHOULD be present in the HTML, not only inside a widget. For a self-serve product
+  (sign-up, trial, buy), a plain sign-up or start link in the HTML does the same job.
 - Endpoints an agent may call SHOULD be described in OpenAPI at `/openapi.json`.
 - Tools SHOULD be exposed over MCP and announced at `/.well-known/mcp.json`.
 
@@ -71,7 +72,8 @@ The product says what agents may and may not do, and how to recover.
 - The site SHOULD publish `/agents.md` with a **Permitted** list and a **Not permitted** list.
 - `agents.md` SHOULD say when the agent must ask its person first (anything that costs money,
   shares data, or cannot be undone).
-- There MUST be a route to a person (an email address, a contact page) in the HTML.
+- There MUST be a route to a person (an email address, a phone number, a contact page or a help
+  centre) in the HTML.
 - Endpoints SHOULD refuse requests that skip a required approval (for example `approvedByUser`
   missing) with a readable error.
 
@@ -79,7 +81,7 @@ The product says what agents may and may not do, and how to recover.
 
 - The site MUST be served over HTTPS.
 - The organisation SHOULD be verifiable (consistent name, domain, contact, structured data).
-- Responses SHOULD be well-formed and cheap to read (key HTML under ~500 KB).
+- Responses SHOULD be well-formed and cheap to read (key HTML under ~1.5 MB).
 
 ## 3. The AAI score (v1)
 
