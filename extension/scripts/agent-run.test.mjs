@@ -6,6 +6,7 @@
 import { estimate } from "../src/lib/aai-lint.js";
 import { aaiView, llmsSummary, agentsRules } from "../src/lib/aai.js";
 import { agentRun } from "../src/lib/agent-run.js";
+import { verdict } from "../src/lib/verdict.js";
 
 let failures = 0;
 const ok = (cond, label) => {
@@ -61,6 +62,7 @@ function report({ fail = [], meta = {}, aai = true, url = "https://acme.test/" }
     aai: aai ? aaiView(lint) : null,
     aaiError: aai ? null : "This URL answers HTTP 404, so there is no page for the AAI lint to score.",
     page: { description: "Page description" },
+    seo: { score: 90 },
   };
 }
 const tools = (run) => run.messages.filter((m) => m.kind === "tool");
@@ -132,7 +134,29 @@ ok(/acme\.test/.test(long.prompt), "a long site name (a whole <title>) falls bac
 const quote = agentRun(report({ meta: { jobGuess: "quote" } }));
 ok(/get me a quote/.test(quote.prompt), "a quote site gets a quote prompt");
 ok(!tools(quote).some((t) => t.checks.includes("booking-url")) || tools(quote).find((t) => t.checks.includes("booking-url")).status === "pass", "the booking step only shows when it is relevant");
-const all = [best, none, norules, form, blocked, http, down, long, quote].flatMap((x) => x.messages);
+
+console.log("\nSelf-serve: a sign-up link instead of a booking link");
+const selfServe = report({ meta: { jobGuess: "signup", booking: "" } });
+selfServe.aai.dims.flatMap((d) => d.checks).find((x) => x.id === "booking-url").detail = "Self-serve: https://acme.test/signup (no booking needed)";
+const ss = agentRun(selfServe);
+const ssStep = tools(ss).find((t) => t.checks.includes("booking-url"));
+ok(ssStep && ssStep.target === "a sign-up link" && /acme\.test\/signup/.test(ssStep.found), "the step says sign-up link, with the URL");
+
+console.log("\nValue before the gate is never shown as a failure");
+ok(none.dims.find((d) => d.id === "Value before the gate").status === "idle", "no no-login signs: the Value pill stays neutral");
+ok(best.dims.find((d) => d.id === "Value before the gate").status === "pass", "signs of a no-login path: the Value pill lights up");
+ok(none.dims.find((d) => d.id === "Boundaries").short === "Boundaries", "the pill says Boundaries, as the spec and the AAI tab do");
+
+const partial = report({ fail: ["agents-md"] });
+partial.aai.dims.flatMap((d) => d.checks).find((x) => x.id === "agents-md").detail = "agents.md found, but it doesn't list both permitted and not-permitted actions";
+ok(tools(agentRun(partial)).find((t) => t.checks.includes("agents-md")).word === "Incomplete", "an agents.md without both lists reads Incomplete, not Missing");
+
+console.log("\nVerdict names the biggest win");
+const v = verdict(report({ fail: ["agents-md", "openapi", "sitemap"] }));
+ok(/Biggest win: an agents\.md with the rules \(\+9 AAI\)\./.test(v), `the 9-point fix is named: "${v}"`);
+ok(!/Biggest win/.test(verdict(report())), "nothing to fix, no biggest win");
+
+const all = [best, none, norules, form, blocked, http, down, long, quote, ss].flatMap((x) => x.messages);
 ok(all.every((m) => !/undefined|null|NaN|\[object/.test(JSON.stringify(m.text ?? "") + (m.found ?? "") + (m.target ?? ""))), "no undefined/null/NaN in any message");
 
 console.log(failures ? `\n${failures} failing` : "\nAgent run: all pass");

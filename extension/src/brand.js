@@ -6,7 +6,7 @@
  */
 export const BRAND = {
   name: "AAI Lens",
-  version: "0.3.0",
+  version: "0.4.0",
   tagline: "SEO meta and the AAI score of any page, in one click.",
   /** Where "learn more / fix it" goes. */
   aaiHome: "https://gtmagentcy.com/aai/",
@@ -16,5 +16,5 @@ export const BRAND = {
    * How the extension identifies itself on its own requests. It runs the AAI lint,
    * so it says so, and it never impersonates a vendor's crawler.
    */
-  agentUA: "aai-lint/0.4 (+https://github.com/gtmagentcy/aai) aai-lens/0.3",
+  agentUA: "aai-lint/0.4 (+https://github.com/gtmagentcy/aai) aai-lens/0.4",
 };

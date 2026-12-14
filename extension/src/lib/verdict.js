@@ -6,6 +6,13 @@ const AAI_GAP = {
   Trust: "agents have reasons not to rely on the response",
 };
 
+/** The fix, in a few words, for the verdict's "biggest win". */
+const WIN = {
+  "html-content": "render the text in the HTML", "llms-txt": "an llms.txt", "structured-data": "JSON-LD on the home page", sitemap: "a sitemap",
+  "agent-form": "a form an agent can submit", "booking-url": "a booking or sign-up link in the HTML", openapi: "an OpenAPI file", mcp: "an MCP server",
+  "agents-md": "an agents.md with the rules", "human-route": "a contact link", https: "HTTPS", "page-weight": "a lighter page",
+};
+
 export function verdict(report) {
   const s = report.seo.score;
   const seoPart = s >= 85 ? "Search basics are solid" : s >= 65 ? "Search basics need a few fixes" : "Search basics are weak";
@@ -15,5 +22,12 @@ export function verdict(report) {
   const scored = a.dims.filter((d) => !d.untested && d.of > 0);
   const weakest = scored.map((d) => ({ d, gap: (d.of - d.got) / d.of })).sort((x, y) => y.gap - x.gap || y.d.of - x.d.of)[0];
   if (!weakest || weakest.gap === 0) return `${seoPart}, and every public AAI check passes. The last 25 points need a walk-through.`;
-  return `${seoPart}; ${AAI_GAP[weakest.d.id]}.`;
+  const top = scored.flatMap((d) => d.checks).filter((c) => !c.pass && c.points).sort((x, y) => y.points - x.points)[0];
+  const win = top ? ` Biggest win: ${WIN[top.id] || top.label.toLowerCase()} (+${top.points} AAI).` : "";
+  let gap = AAI_GAP[weakest.d.id];
+  if (weakest.d.id === "Boundaries") {
+    const has = (id) => weakest.d.checks.find((c) => c.id === id)?.pass;
+    gap = has("human-route") ? "agents get no rules for what they may do there" : has("agents-md") ? "agents get rules, but no route to a person" : gap;
+  }
+  return `${seoPart}; ${gap}.${win}`;
 }

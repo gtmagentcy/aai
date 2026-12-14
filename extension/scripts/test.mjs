@@ -149,9 +149,14 @@ async function collectDom(url) {
   const tab = await newTab(PORT, url);
   const s = await session(tab.webSocketDebuggerUrl);
   try {
-    await waitFor(s, "document.readyState === 'complete'", 30000);
+    // A tab can report "complete" while still on about:blank (a slow first byte, a client-side
+    // redirect). Wait for the real document, and fail loudly instead of scoring a blank page.
+    await waitFor(s, "location.href !== 'about:blank' && document.readyState === 'complete'", 30000).catch(() => {});
     await sleep(800);
-    return await s.evaluate(`(${collectPage.toString()})()`);
+    const dom = await s.evaluate(`(${collectPage.toString()})()`);
+    const blank = !dom?.url || dom.url === "about:blank";
+    ok(!blank, blank ? `${url}: the DOM was collected from about:blank, not the site` : `${url}: DOM collected from ${new URL(dom.url).host}`);
+    return dom;
   } finally {
     s.close();
     await closeTab(PORT, tab.id);

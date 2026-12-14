@@ -31,16 +31,16 @@ export const WHY = {
   "ai-crawlers": "If robots.txt disallows the AI user agents, the product is invisible to them, and the whole AAI score is capped at 10.",
   "llms-txt": "llms.txt is the short brief an agent reads first: what you do, for whom, and which links to read next.",
   "structured-data": "Organization and Product or Service JSON-LD let an agent state who you are and what you sell without guessing from prose.",
-  sitemap: "A sitemap is how an agent finds the pages behind the home page without crawling blind.",
+  sitemap: "A sitemap is how an agent finds the pages behind the home page without crawling blind. One listed in robots.txt counts.",
   "agent-form": "Act is 30 of 100 points. A form with a real action URL that accepts a plain POST is the simplest way for an agent to finish the core job for its person. In a scan of 40 SaaS sites, only 3% had one.",
-  "booking-url": "A booking link inside a widget is invisible to an agent. In the HTML, the agent can hand it to its person.",
+  "booking-url": "A booking link inside a widget is invisible to an agent. In the HTML, the agent can hand it to its person. For a self-serve product a plain sign-up or start link does the same job.",
   openapi: "OpenAPI tells an agent exactly which endpoints it may call and with what, so it can act without scraping.",
   mcp: "MCP is how agents connect to tools. Announcing it at /.well-known/mcp.json lets an agent find it without a person setting it up.",
   "agents-md": "agents.md is the product's rulebook for agents: what is permitted, what is not, and when to ask the person first.",
-  "human-route": "When an agent hits a wall it needs a person to hand over to. The spec requires a route (email or contact page) in the HTML.",
+  "human-route": "When an agent hits a wall it needs a person to hand over to. The spec requires a route (email, phone, contact page or help centre) in the HTML.",
   "first-value-signs": "Value before the gate is 25 points: one first result an agent can reach with no login, then the account via a claim link. Only a walk-through scores it; this check looks for the signs.",
   https: "The spec requires HTTPS. An agent should not send its person's details over plain HTTP.",
-  "page-weight": "Agents pay for every token they read. Key HTML over about 500 KB is slow and expensive to rely on.",
+  "page-weight": "Agents pay for every token they read. Key HTML over about 1.5 MB is slow and expensive to rely on.",
 };
 
 const TEMPLATE_RE = /\b(templates\/[\w./-]+|docs\/patterns\/[\w.-]+\.md)\b/g;

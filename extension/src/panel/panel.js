@@ -22,13 +22,16 @@ let activeView = params.get("view") || "overview";
 let port = null;
 let seq = 0;
 
-const SHORT = { Discover: "Discover", Act: "Act", "Value before the gate": "Value", Boundaries: "Rules", Trust: "Trust" };
+const SHORT = { Discover: "Discover", Act: "Act", "Value before the gate": "Value", Boundaries: "Boundaries", Trust: "Trust" };
 const BAND_LINE = {
   Designed: "An agent sets it up and hands over the result.",
   Operable: "An agent does most of the job, then hits a wall.",
   Readable: "An agent can describe it, but sends the person to do the job.",
-  Closed: "Blocked, unreadable, or nothing for an agent to do.",
+  Closed: "An agent may read it, but can't act on it or doesn't know the rules.",
 };
+
+/** Closed reads amber; Readable and up read green. */
+const bandClass = (band) => (band === "Closed" ? "band-low" : "band-ok");
 
 /* ---------------------------------------------------------------- dom helpers */
 function h(tag, attrs = {}, ...kids) {
@@ -196,10 +199,11 @@ function overview() {
       h("div", { class: "rings" },
         h("button", { class: "ring-btn", type: "button", onclick: () => select("seo"), "aria-label": `SEO score ${s.score} out of 100. Open the SEO view.` },
           h("span", { class: "ring" }, ring(s.score, 100, "#08090a"), h("span", { class: "ring-n" }, String(s.score), h("small", {}, "/100"))),
-          h("span", { class: "ring-k" }, "SEO"), h("span", { class: "ring-s" }, `${seoPass} of ${seoAll} checks pass`)),
+          h("span", { class: "ring-k" }, "SEO · this page"), h("span", { class: "ring-s" }, `${seoPass} of ${seoAll} checks pass`)),
         h("button", { class: "ring-btn", type: "button", onclick: () => select("aai"), "aria-label": a ? `AAI score ${a.total} out of 75, ${a.band}. Open the AAI view.` : "AAI score unavailable" },
           h("span", { class: "ring" }, ring(a ? a.total : 0, 75, "#098969"), h("span", { class: "ring-n" }, a ? String(a.total) : "–", h("small", {}, "/75"))),
-          h("span", { class: "ring-k" }, "AAI"), h("span", { class: "ring-s band" }, a ? `${a.band}${a.capped ? " · capped" : ""}` : "lint failed")))),
+          h("span", { class: "ring-k" }, "AAI · whole site"), h("span", { class: `ring-s band ${a ? bandClass(a.band) : ""}` }, a ? `${a.band}${a.capped ? " · capped" : ""}` : "lint failed"),
+          h("span", { class: "ring-hint" }, "of 75 public points")))),
   ];
 
   if (a) {
@@ -207,7 +211,7 @@ function overview() {
       h("p", { class: "eyebrow" }, "Five dimensions", h("span", { class: "right" }, ext(`${BRAND.aaiHome}#the-score`, "How it's scored ↗"))),
       h("div", { class: "dims" }, a.dims.map((d) =>
         h("button", { class: "dim-tile", type: "button", onclick: () => goto("aai", dimId(d.id)), "aria-label": `${d.id}: ${d.untested ? "not scored from outside" : `${fmt(d.got)} of ${d.of}`}. Deep dive.` },
-          miniRing(d.got, d.of, d.untested), h("b", {}, SHORT[d.id]), h("span", {}, d.untested ? "walk" : `${fmt(d.got)}/${d.of}`))))));
+          miniRing(d.got, d.of, d.untested), h("b", {}, SHORT[d.id]), h("span", {}, d.untested ? "not scored" : `${fmt(d.got)}/${d.of}`))))));
   }
 
   out.push(h("button", { class: "run-cta", type: "button", onclick: () => select("run") },
@@ -254,7 +258,7 @@ function seoPane() {
   const p = report.page, d = report.dom, s = report.seo;
   const out = [];
   out.push(h("section", { class: "card" },
-    h("p", { class: "eyebrow" }, "SEO", h("span", { class: "right num" }, `${s.score}/100`)),
+    h("p", { class: "eyebrow" }, "SEO · this page", h("span", { class: "right num" }, `${s.score}/100`)),
     h("div", { style: "display:flex;flex-direction:column;gap:9px;margin-top:4px" }, Object.entries(s.groups).map(([g, v]) =>
       h("div", { class: "mbar" }, h("span", { style: "width:76px;font-size:12.5px;color:var(--muted)" }, GROUP_LABEL[g] || g), bar(v, 100, "ink"), h("span", { class: "num", style: "width:30px;text-align:right;font-size:12px" }, String(v)))))));
 
@@ -411,7 +415,7 @@ function aaiPane() {
   const out = [h("section", { class: "card" },
     h("div", { class: "aai-head" },
       h("span", { class: "ring" }, ring(a.total, 75, "#098969", 96, 8), h("span", { class: "ring-n" }, String(a.total), h("small", {}, "/75"))),
-      h("div", {}, h("p", { class: "eyebrow" }, "AAI · public estimate"), h("div", { class: "band-name" }, a.band), h("div", { class: "band-line" }, BAND_LINE[a.band] || ""))),
+      h("div", {}, h("p", { class: "eyebrow" }, `AAI · ${report.host || "whole site"}`), h("div", { class: `band-name ${bandClass(a.band)}` }, a.band), h("div", { class: "band-line" }, BAND_LINE[a.band] || ""))),
     a.capped ? h("div", { class: "cap" }, "robots.txt blocks AI crawlers from /, so the score is capped at 10.") : null,
     h("p", { class: "note" }, `${a.passed} of ${a.totalChecks} checks pass. The public 75 of 100 points, with the same checks and weights as `,
       ext(BRAND.aaiRepo, "npx @gtmagentcy/aai"), ". The last 25 (value before the gate) need a walk-through of the product."))];
@@ -692,8 +696,12 @@ $("tabs").addEventListener("keydown", (e) => {
 
 if (!pinnedTab) {
   chrome.tabs.onActivated.addListener(() => scan(false));
+  // Single-page apps change the URL first and render after; wait a beat so the scan sees the new page.
+  let settle = null;
   chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
-    if (tabId === currentTab && info.status === "complete" && tab.active) scan(false);
+    if (tabId !== currentTab || info.status !== "complete" || !tab.active) return;
+    clearTimeout(settle);
+    settle = setTimeout(() => scan(false), 300);
   });
 }
 scan(false);

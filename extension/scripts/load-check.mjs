@@ -68,14 +68,15 @@ try {
     const ps = await session(page.webSocketDebuggerUrl);
     await waitFor(ps, "document.readyState === 'complete'", 30000);
     await sleep(1000);
-    const tabId = await ps.evaluate("0").then(() => null).catch(() => null);
+    // The URL the tab ended on, after any redirect to another host (docs.anthropic.com -> platform.claude.com).
+    const finalUrl = await ps.evaluate("location.href").catch(() => url);
     ps.close();
 
     // The panel page, pinned to that tab, sized like a side panel.
     const helper = await newTab(PORT, `chrome-extension://${id}/src/panel/panel.html?tab=0`);
     const hs = await session(helper.webSocketDebuggerUrl);
     await waitFor(hs, "typeof chrome !== 'undefined' && !!chrome.tabs", 10000);
-    const realTabId = await hs.evaluate(`chrome.tabs.query({}).then((t) => (t.find((x) => x.url && x.url.startsWith(${JSON.stringify(url)})) || {}).id)`);
+    const realTabId = await hs.evaluate(`chrome.tabs.query({}).then((t) => (t.find((x) => x.url && (x.url.startsWith(${JSON.stringify(url)}) || x.url === ${JSON.stringify(finalUrl)})) || {}).id)`);
     if (!realTabId) throw new Error(`the extension can't see the tab for ${url}`);
     await hs.send("Emulation.setDeviceMetricsOverride", { width: 380, height: 860, deviceScaleFactor: 2, mobile: false });
     await hs.send("Page.navigate", { url: `chrome-extension://${id}/src/panel/panel.html?tab=${realTabId}` });
@@ -93,7 +94,7 @@ try {
     console.log(`✓ fix list: ${fl.split("\n").length} lines, starts "${fl.split("\n")[0]}"`);
 
     const slug = new URL(url).host.replace(/^www\./, "").replace(/[^a-z0-9.-]/gi, "_");
-    const tag = process.env.SHOT_TAG || "v0.3";
+    const tag = process.env.SHOT_TAG || "v0.4";
     await sleep(2200); // let the toast fade, rings fill and images settle
     const SHOTS = [
       ["overview", "document.querySelector('[data-tab=overview]').click()"],

@@ -12,7 +12,7 @@
  * }
  */
 
-const SHORT = { Discover: "Discover", Act: "Act", "Value before the gate": "Value", Boundaries: "Rules", Trust: "Trust" };
+const SHORT = { Discover: "Discover", Act: "Act", "Value before the gate": "Value", Boundaries: "Boundaries", Trust: "Trust" };
 const DIM_ORDER = ["Discover", "Act", "Value before the gate", "Boundaries", "Trust"];
 
 /** What the person asks for, by the site's core job (the lint's own guess). */
@@ -51,7 +51,8 @@ export function agentRun(report) {
   const WORDS = { Read: ["Found", "Missing"], Connect: ["Found", "Missing"], Find: ["Found", "None"], Map: ["Found", "Missing"], Try: ["Reached", "Gated"], Check: ["Passed", "Failed"] };
   const tool = (dim, icon, label, target, pass, found, ids = []) => {
     const status = pass === null ? "info" : pass ? "pass" : "fail";
-    if (pass !== null) dimState[dim].push(status);
+    // Value before the gate is never scored from outside: only a sign of a no-login path lights it.
+    if (pass !== null && !(dim === "Value before the gate" && !pass)) dimState[dim].push(status);
     const [yes, no] = WORDS[label] || ["Passed", "Failed"];
     const word = status === "info" ? "Partly" : status === "pass" ? yes : no;
     // A path or URL is shown in mono; a plain description is not.
@@ -131,7 +132,10 @@ export function agentRun(report) {
   const formWhere = m.form ? `${(m.form.method || "post").toUpperCase()} ${shortUrl(m.form.action, m.form.page)}` : "";
   tool("Act", "post", "Find", `a form for your ${job.noun}`, formOk,
     formOk ? `A plain form I can submit: ${formWhere}.` : `${c["agent-form"]?.detail || "No form with a real action target"}.`, ["agent-form"]);
-  if (pass("booking-url") || m.jobGuess === "demo") {
+  const startLink = pass("booking-url") && !m.booking ? (c["booking-url"].detail.match(/https?:\/\/\S+/) || [])[0] : "";
+  if (startLink) {
+    tool("Act", "search", "Find", "a sign-up link", true, `Self-serve, no meeting needed: ${shortUrl(startLink)}.`, ["booking-url"]);
+  } else if (pass("booking-url") || m.jobGuess === "demo") {
     tool("Act", "search", "Find", "a booking link", pass("booking-url"),
       pass("booking-url") ? `In the HTML: ${shortUrl(m.booking)}.` : "Only inside a widget, if at all. I can't see one.", ["booking-url"]);
   }
@@ -150,6 +154,8 @@ export function agentRun(report) {
       ? [m.agentsMay && `May: "${m.agentsMay}"`, m.agentsMayNot && `May not: "${m.agentsMayNot}"`].filter(Boolean).join(" · ") || "Says what agents may and may not do."
       : c["agents-md"]?.detail?.startsWith("No agents.md") ? "No agents.md. Nobody has told me what I may do for you here." : `${c["agents-md"]?.detail || "No rules for agents"}.`,
     ["agents-md"]);
+  // The file is there but lacks a permitted or a not-permitted list: not "Missing".
+  if (!rules && c["agents-md"]?.detail?.startsWith("agents.md found")) messages[messages.length - 1].word = "Incomplete";
   tool("Boundaries", "search", "Find", "a person to hand over to", pass("human-route"),
     pass("human-route") ? `${shortUrl(c["human-route"].detail)}` : "No email or contact page in the HTML.", ["human-route"]);
 
@@ -184,7 +190,7 @@ export function agentRun(report) {
     outcome = "handback";
     title = "Shortlisted, handed back to you";
     ai(pass("booking-url")
-      ? `${name} might fit, but there's no way for me to act for you: no MCP server, no API, no form I can submit. Here's their booking link; you'll have to take it from there.`
+      ? `${name} might fit, but there's no way for me to act for you: no MCP server, no API, no form I can submit. Here's their ${startLink ? "sign-up" : "booking"} link; you'll have to take it from there.`
       : `${name} might fit, but there's no way for me to act for you: no MCP server, no API, no form I can submit. You'll have to sign up on ${host} yourself.`);
   }
   messages.push(result(outcome, title));
