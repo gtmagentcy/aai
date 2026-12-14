@@ -58,7 +58,7 @@
   "scripts": {
     "start": "node cli/aai.mjs serve",
     "demo": "node cli/aai.mjs demo",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.js"
   },
   "publishConfig": {
     "access": "public"
