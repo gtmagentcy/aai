@@ -272,8 +272,8 @@ function overview() {
     out.push(h("section", { class: "card", "aria-label": "The five AAI dimensions" },
       h("p", { class: "eyebrow" }, "Five dimensions", h("span", { class: "right" }, ext(`${BRAND.aaiHome}#the-score`, "How it's scored ↗"))),
       h("div", { class: "dims" }, a.dims.map((d) =>
-        h("button", { class: "dim-tile", type: "button", onclick: () => goto("aai", dimId(d.id)), "aria-label": `${d.id}: ${d.untested ? "not scored from outside" : `${fmt(d.got)} of ${d.of}`}. Deep dive.` },
-          miniRing(d.got, d.of, d.untested), h("b", {}, SHORT[d.id]), h("span", {}, d.untested ? "not scored" : `${fmt(d.got)}/${d.of}`))))));
+        h("button", { class: "dim-tile", type: "button", onclick: () => goto("aai", dimId(d.id)), "aria-label": `${d.id}: ${d.untested ? `needs a walk-through${d.signs ? ", signs found" : ""}` : `${fmt(d.got)} of ${d.of}`}. Deep dive.` },
+          miniRing(d.got, d.of, d.untested), h("b", {}, SHORT[d.id]), h("span", {}, d.untested ? (d.signs ? "signs ✓" : "walk-through") : `${fmt(d.got)}/${d.of}`))))));
   }
 
   out.push(h("button", { class: "run-cta", type: "button", onclick: () => select("run") },
@@ -496,7 +496,7 @@ function aaiPane() {
     out.push(h("details", { class: "row", id: dimId(d.id) },
       h("summary", {},
         miniRing(d.got, d.of, d.untested),
-        h("span", { class: "row-t" }, h("b", {}, d.id), h("span", {}, d.untested ? "Needs a walk-through · not in this score" : `${fmt(d.got)} of ${d.of} points · ${failing ? `${failing} to fix` : "all pass"}`)),
+        h("span", { class: "row-t" }, h("b", {}, d.id), h("span", {}, d.untested ? `Needs a walk-through${d.signs ? " · signs found ✓" : " · not in this score"}` : `${fmt(d.got)} of ${d.of} points · ${failing ? `${failing} to fix` : "all pass"}`)),
         deepDive()),
       h("div", { class: "row-body" },
         h("p", { class: "row-q" }, d.question, " ", ext(d.learnMore, "The spec ↗")),

@@ -8,7 +8,7 @@ result before anyone is asked to sign up. Every product already has one. This re
 designing it on purpose: the definition, an open spec, a lint you can run on any site, templates,
 patterns, and the chat-flow component we use to show it.
 
-> Status: **spec v0.2, package 0.4.2** (December 2026). The weights and the patterns will change as
+> Status: **spec v0.2, package 0.4.3** (December 2026). The weights and the patterns will change as
 > more products are built and scored. Issues and pull requests are how they change.
 
 ## Why it matters

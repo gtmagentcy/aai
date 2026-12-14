@@ -260,7 +260,7 @@
       '<section class="sec"><div class="sec-h"><h2>The agent\'s journey on ' + esc(m.host) + "</h2><p>Left: what an agent does today, built from your scan. Right: the same job once the AAI from the builder is live. Change the builder and the right side changes.</p></div>" + journey(true) + "</section>" +
       '<section class="sec"><div class="sec-h"><h2>By dimension</h2></div><div class="dimbars">' + DIMS.map(function (d) {
         var s = dimStats(d), of = d.id === "Value before the gate" ? 0 : d.points, k = of ? s.got / of : 0;
-        return '<a class="dimbar" href="#dim/' + d.slug + '"><b>' + d.id + "</b>" + (of ? '<div class="track' + (k < 0.5 ? " is-low" : "") + '"><i style="width:' + Math.round(k * 100) + '%"></i></div><span>' + fmt(s.got) + " / " + of + "</span>" : '<div class="track"></div><span>Needs a walk-through · 25</span>') + "</a>";
+        return '<a class="dimbar" href="#dim/' + d.slug + '"><b>' + d.id + "</b>" + (of ? '<div class="track' + (k < 0.5 ? " is-low" : "") + '"><i style="width:' + Math.round(k * 100) + '%"></i></div><span>' + fmt(s.got) + " / " + of + "</span>" : '<div class="track"></div><span>Needs a walk-through' + (s.pass ? " · signs found ✓" : " · 25") + '</span>') + "</a>";
       }).join("") + "</div></section>" +
       (gaps.length ? '<section class="sec"><div class="sec-h"><h2>What\'s missing, by points</h2><p>The biggest gap first. Each one has a fix; most are built in the builder.</p></div><ul class="gaps">' + gaps.map(function (c) {
         return '<li><span class="pts">+' + fmt(POINTS[c.id]) + "</span><div><b>" + esc(c.label) + "</b><p>" + esc(c.fix || "") + "</p></div>" +
