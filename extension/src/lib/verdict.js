@@ -17,6 +17,7 @@ export function verdict(report) {
   const s = report.seo.score;
   const seoPart = s >= 85 ? "Search basics are solid" : s >= 65 ? "Search basics need a few fixes" : "Search basics are weak";
   const a = report.aai;
+  if (!a && report.limited) return `Page only: ${seoPart.charAt(0).toLowerCase() + seoPart.slice(1)} on what the page shows. The AAI score needs your OK to read ${report.limited.site}.`;
   if (!a) return report.aaiError && /HTTP \d/.test(report.aaiError) ? `This URL doesn't load (${report.aaiError.match(/HTTP \d{3}/)[0]}), so there is no AAI score. Open a page that loads.` : `${seoPart}. The AAI lint could not read this site.`;
   if (a.capped) return `${seoPart}, but robots.txt blocks AI agents, so AAI is capped at 10.`;
   const scored = a.dims.filter((d) => !d.untested && d.of > 0);

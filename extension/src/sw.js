@@ -4,19 +4,45 @@
  * Nothing leaves the browser except requests to the site being scanned (its
  * page, robots.txt, llms.txt, agents.md, sitemap, OpenAPI and MCP locations, and
  * up to five of its own pages that look like the core flow). Every request is
- * made with `credentials: "omit"`.
+ * made with `credentials: "omit"`, and only to a site the person has allowed
+ * (optional host permissions, asked one site at a time).
  */
 import { BRAND } from "./brand.js";
 import { collectPage } from "./collect.js";
-import { analyze } from "./lib/scan.js";
+import { analyze, analyzePage } from "./lib/scan.js";
+import { siteAccess } from "./lib/site-access.js";
 
 const UA_RULE_ID = 7314;
 const cache = new Map(); // tabId -> last report for that tab's URL
 
+/*
+ * The toolbar icon (and ⌥⇧L) opens the panel from here rather than through
+ * openPanelOnActionClick, so the click is a user gesture this worker sees: it
+ * grants activeTab on the page, and it is the moment to ask Chrome for access to
+ * this one site, the first time only. Chrome remembers a grant and doesn't ask
+ * again; `request` resolves at once for a site already allowed.
+ */
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
 });
-chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
+
+chrome.action.onClicked.addListener((tab) => {
+  // Both calls run inside the click's gesture, before anything is awaited.
+  chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+  const site = tab.url ? siteAccess(tab.url) : null;
+  if (!site) return note({ tabId: tab.id, state: "clicked" });
+  note({ tabId: tab.id, domain: site.domain, state: "asking" });
+  chrome.permissions.request({ origins: site.origins }).then(
+    (ok) => note({ tabId: tab.id, domain: site.domain, state: ok ? "granted" : "declined" }),
+    (e) => note({ tabId: tab.id, domain: site.domain, state: "error", message: String(e?.message || e) }),
+  );
+});
+
+/** What happened on the last icon click, for the panel (which may still be opening). */
+function note(access) {
+  return chrome.storage.session.set({ access: { ...access, at: Date.now() } }).catch(() => {});
+}
 
 chrome.tabs.onRemoved.addListener((tabId) => cache.delete(tabId));
 chrome.tabs.onUpdated.addListener((tabId, info) => {
@@ -33,6 +59,7 @@ chrome.runtime.onConnect.addListener((port) => {
     try {
       const tab = await getTab(msg.tabId);
       if (!tab) return send({ type: "error", message: "No active tab." });
+      if (msg.mode === "page") return send({ type: "done", report: await runPageOnly(tab, (label) => send({ type: "progress", label })) });
       const hit = cache.get(tab.id);
       if (!msg.force && hit && hit.url === tab.url) return send({ type: "done", report: hit.report, cached: true });
       const report = await runScan(tab, (label) => send({ type: "progress", label }));
@@ -74,6 +101,11 @@ async function runScan(tab, progress) {
   const pageUrl = new URL(tab.url);
   if (BLOCKED_HOST.test(pageUrl.host)) throw new Error("Chrome doesn't let extensions read the Web Store. Try any other site.");
 
+  const site = siteAccess(tab.url);
+  if (site && !(await chrome.permissions.contains({ origins: site.origins }))) {
+    throw new Error(`AAI Lens needs your OK to read ${site.label}. Click the AAI Lens icon in the toolbar on this page and choose Allow.`);
+  }
+
   progress("Reading the rendered page");
   const dom = await collectDom(tab.id);
   return withAgentUA(pageUrl.host, () =>
@@ -81,10 +113,24 @@ async function runScan(tab, progress) {
   );
 }
 
+/**
+ * Without access to the site: only the rendered page, read through activeTab
+ * (the icon click). No request is made to the site, so there is no AAI score and
+ * the checks that need its files or headers say so.
+ */
+async function runPageOnly(tab, progress) {
+  tab = await settled(tab, progress);
+  if (!tab.url || BLOCKED_SCHEME.test(tab.url)) throw new Error(unsupported(tab.url || ""));
+  progress("Reading the rendered page");
+  const dom = await collectDom(tab.id);
+  const site = siteAccess(tab.url);
+  return analyzePage({ dom, url: tab.url, site: site?.label || new URL(tab.url).host });
+}
+
 function unsupported(url) {
   if (/^(chrome:\/\/newtab|about:blank|chrome:\/\/new-tab-page)/i.test(url)) return "Open a website in this tab and AAI Lens will scan it.";
-  // Without the "tabs" permission Chrome hides the URL of browser pages and local files.
-  if (!url) return "AAI Lens reads websites (http and https). This tab is a browser page or a local file; open a website and it will scan it.";
+  // Without the "tabs" permission Chrome hides the URL of browser pages, local files and sites not allowed yet.
+  if (!url) return "Click the AAI Lens icon in the toolbar (or press ⌥⇧L) to scan this tab. Browser pages and local files can't be scanned; open a website.";
   if (/^file:/i.test(url)) return "AAI Lens scans pages served over http(s), the way an agent reaches them. Serve this file locally (for example with npx serve) and open it from there.";
   if (/^(view-source|data|blob):/i.test(url)) return "This isn't a web page AAI Lens can read. Open the page itself and scan again.";
   return "This is a browser page, which Chrome keeps closed to extensions. Open a website and AAI Lens will scan it.";
@@ -96,7 +142,7 @@ async function collectDom(tabId) {
     [result] = await chrome.scripting.executeScript({ target: { tabId }, func: collectPage });
   } catch (e) {
     if (/cannot access|not allowed|host permission/i.test(String(e?.message))) {
-      throw new Error("Chrome hasn't given AAI Lens access to this site. Click the AAI Lens icon in the toolbar while this page is open, or set its site access to \"On all sites\".");
+      throw new Error("Chrome hasn't given AAI Lens access to this page. Click the AAI Lens icon in the toolbar while this page is open.");
     }
     throw new Error(`Couldn't read the page: ${e?.message ?? e}`);
   }

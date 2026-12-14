@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "AAI Lens: SEO meta + AAI score in one click",
   "short_name": "AAI Lens",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "One click shows a page's SEO meta and its AAI score: can an AI agent find it, act on it and follow its rules. Watch an agent run.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -27,14 +27,15 @@
     "type": "module"
   },
   "permissions": [
+    "activeTab",
     "scripting",
     "sidePanel",
     "storage",
     "declarativeNetRequestWithHostAccess"
   ],
-  "host_permissions": [
-    "http://*/*",
-    "https://*/*"
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
   ],
   "commands": {
     "_execute_action": {

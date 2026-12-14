@@ -73,6 +73,37 @@ export async function analyze({ dom, url, fetch: baseFetch, userAgent, setsUserA
   return report;
 }
 
+/**
+ * Page only: what can be said from the rendered page alone, with no request to
+ * the site (the person hasn't allowed AAI Lens to read it). No AAI score: every
+ * AAI check needs the site's files. The SEO checks that need robots.txt or the
+ * response headers read them as unknown, and the report is marked `limited`.
+ */
+export function analyzePage({ dom, url, site }) {
+  const started = Date.now();
+  const agentRes = { headers: {}, ms: 0, status: null };
+  const seo = seoChecks({ dom, agentRes, probes: { robots: NO_ROBOTS } });
+  const seoS = seoScore(seo);
+  for (const c of seo) c.pointsAtStake = seoPointsAtStake(seo, c);
+  const report = {
+    version: BRAND.version,
+    url: dom.url || url,
+    host: dom.host,
+    path: dom.path,
+    scannedAt: new Date().toISOString(),
+    durationMs: Date.now() - started,
+    seo: { score: seoS.total, groups: seoS.groups, checks: seo },
+    aai: null,
+    aaiError: `Needs your OK to read ${site}: the AAI checks read its public files (robots.txt, llms.txt, agents.md, sitemap, OpenAPI, MCP).`,
+    limited: { site },
+    page: pageFacts(dom, agentRes),
+    dom,
+    requests: [],
+  };
+  report.verdict = verdict(report);
+  return report;
+}
+
 /** The SEO META in 1 CLICK set, flattened for the panel. */
 function pageFacts(dom, agentRes) {
   const meta = (k) => dom.metas.find((m) => m.key.toLowerCase() === k.toLowerCase())?.content ?? null;

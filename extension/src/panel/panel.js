@@ -11,6 +11,7 @@ import { GROUP_LABEL } from "../lib/seo-score.js";
 import { BRAND } from "../brand.js";
 import * as dash from "../lib/connect.js";
 import { agentRun } from "../lib/agent-run.js";
+import { siteAccess } from "../lib/site-access.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -21,6 +22,8 @@ let currentTab = pinnedTab;
 let activeView = params.get("view") || "overview";
 let port = null;
 let seq = 0;
+let site = null; // the site the current tab is on, and the access a scan of it needs
+let turn = 0; // the latest scan() call; an older one stops after its awaits
 
 const SHORT = { Discover: "Discover", Act: "Act", "Value before the gate": "Value", Boundaries: "Boundaries", Trust: "Trust" };
 const BAND_LINE = {
@@ -107,18 +110,75 @@ function connectPort() {
   port.onMessage.addListener(onMessage);
   port.onDisconnect.addListener(() => (port = null));
 }
-async function scan(force = false) {
+async function scan(force = false, mode = "full") {
+  const me = ++turn;
+  let t = null;
   if (!pinnedTab) {
-    const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
+    [t] = await chrome.tabs.query({ active: true, currentWindow: true });
     currentTab = t?.id ?? null;
-    $("host").textContent = t?.url ? hostOf(t.url) : "…";
   } else {
-    try { $("host").textContent = hostOf((await chrome.tabs.get(pinnedTab)).url); } catch { /* closed */ }
+    try { t = await chrome.tabs.get(pinnedTab); } catch { /* closed */ }
   }
+  // A tab still loading has no committed URL yet; wait for it (up to 20 s) so the right site is asked for.
+  for (let i = 0; i < 80 && t && t.status === "loading" && !t.url; i++) {
+    await new Promise((r) => setTimeout(r, 250));
+    if (me !== turn) return;
+    try { t = await chrome.tabs.get(t.id); } catch { break; }
+  }
+  const url = t?.url || null;
+  if (me !== turn) return;
+  $("host").textContent = url ? hostOf(url) : "…";
+  site = url ? siteAccess(url) : null;
+  // A site AAI Lens hasn't been allowed to read: ask first (or show the answer to the icon click's prompt).
+  if (site && mode === "full" && !(await chrome.permissions.contains({ origins: site.origins }))) {
+    if (me !== turn) return;
+    return askAccess(site);
+  }
+  if (!url) {
+    // The icon was clicked on this tab and Chrome still hides its URL: a browser page or a local file.
+    const { access: n } = await chrome.storage.session.get("access").catch(() => ({}));
+    if (me !== turn) return;
+    if (n && n.state === "clicked" && n.tabId === currentTab && Date.now() - n.at < 120000) {
+      $("error-body").textContent = "This is a browser page or a local file, which Chrome keeps closed to extensions. Open a website and AAI Lens will scan it.";
+      return show("error");
+    }
+  }
+  if (me !== turn) return;
   show("loading");
   $("steps").replaceChildren();
   if (!port) connectPort();
-  port.postMessage({ type: "scan", tabId: currentTab, force, seq: ++seq });
+  port.postMessage({ type: "scan", tabId: currentTab, force, mode, seq: ++seq });
+}
+
+/** The access screen: ask, waiting for Chrome's prompt, or declined. */
+async function askAccess(s) {
+  ++seq; // drop any scan still reporting in
+  const { access: n } = await chrome.storage.session.get("access").catch(() => ({}));
+  const recent = n && n.domain === s.domain && n.tabId === currentTab && Date.now() - n.at < 120000 && ["asking", "declined"].includes(n.state) ? n.state : null;
+  const mine = declined.get(s.domain) || 0; // declined from the panel's own Allow button
+  const state = recent && n.at > mine ? recent : mine ? "declined" : "ask";
+  const files = "robots.txt, llms.txt, agents.md, the sitemap, OpenAPI and MCP";
+  const text = {
+    ask: [`Allow AAI Lens to read ${s.label}?`, `To score a site, AAI Lens reads its public files the way an AI agent does: ${files}. It needs your OK for each site, and only asks for ${s.label}.`, `Allow on ${s.label}`],
+    asking: ["Waiting for your OK", `Chrome is asking whether AAI Lens may read ${s.label}. Choose Allow in the prompt at the top of the window.`, `Allow on ${s.label}`],
+    declined: [`AAI Lens can't read ${s.label}`, `Access wasn't allowed, so the AAI checks (${files}) need permission. You can still scan the page on its own.`, "Try again"],
+  }[state];
+  $("access-title").textContent = text[0];
+  $("access-body").textContent = text[1];
+  $("access-allow").textContent = text[2];
+  document.body.dataset.access = state;
+  show("access");
+}
+const declined = new Map(); // domain -> when the panel's request was declined
+
+/** Ask Chrome for this site. Runs inside the click, which permissions.request needs. */
+function allowSite() {
+  const s = site;
+  if (!s) return scan(true);
+  chrome.permissions.request({ origins: s.origins }).then(
+    (ok) => { if (ok) { declined.delete(s.domain); scan(true); } else { declined.set(s.domain, Date.now()); askAccess(s); } },
+    (e) => { $("error-body").textContent = `Chrome refused the request: ${e?.message || e}`; show("error"); },
+  );
 }
 const hostOf = (u) => { try { const x = new URL(u); return x.host + x.pathname; } catch { return u || ""; } };
 
@@ -140,6 +200,7 @@ function onMessage(m) {
 }
 function show(which) {
   $("loading").hidden = which !== "loading";
+  $("access").hidden = which !== "access";
   $("error").hidden = which !== "error";
   $("panes").hidden = which !== "report";
   $("tabs").hidden = which !== "report";
@@ -202,10 +263,11 @@ function overview() {
           h("span", { class: "ring-k" }, "SEO · this page"), h("span", { class: "ring-s" }, `${seoPass} of ${seoAll} checks pass`)),
         h("button", { class: "ring-btn", type: "button", onclick: () => select("aai"), "aria-label": a ? `AAI score ${a.total} out of 75, ${a.band}. Open the AAI view.` : "AAI score unavailable" },
           h("span", { class: "ring" }, ring(a ? a.total : 0, 75, "#098969"), h("span", { class: "ring-n" }, a ? String(a.total) : "–", h("small", {}, "/75"))),
-          h("span", { class: "ring-k" }, "AAI · whole site"), h("span", { class: `ring-s band ${a ? bandClass(a.band) : ""}` }, a ? `${a.band}${a.capped ? " · capped" : ""}` : "lint failed"),
+          h("span", { class: "ring-k" }, "AAI · whole site"), h("span", { class: `ring-s band ${a ? bandClass(a.band) : ""}` }, a ? `${a.band}${a.capped ? " · capped" : ""}` : report.limited ? "needs your OK" : "lint failed"),
           h("span", { class: "ring-hint" }, "of 75 public points")))),
   ];
 
+  if (report.limited) out.push(limitedCard());
   if (a) {
     out.push(h("section", { class: "card", "aria-label": "The five AAI dimensions" },
       h("p", { class: "eyebrow" }, "Five dimensions", h("span", { class: "right" }, ext(`${BRAND.aaiHome}#the-score`, "How it's scored ↗"))),
@@ -408,9 +470,18 @@ function canonicalNode(p) {
   return h("span", {}, p.canonical, " ", chip(self ? "self" : "points elsewhere", self ? "accent" : "warn"));
 }
 
+/** Page-only report: what's missing and the button that asks for it. */
+function limitedCard() {
+  return h("section", { class: "card limited", "aria-label": "Page only" },
+    h("p", { class: "eyebrow" }, "Page only"),
+    h("p", {}, `No request was made to ${report.limited.site}. Every AAI check needs its public files, so they wait for your OK. The SEO score is from the page alone: robots.txt and the response headers weren't read.`),
+    h("button", { class: "btn primary", type: "button", onclick: allowSite }, `Allow on ${report.limited.site} and scan`));
+}
+
 /* ---------------------------------------------------------------- AAI */
 function aaiPane() {
   const a = report.aai;
+  if (!a && report.limited) return [limitedCard()];
   if (!a) return [h("section", { class: "card" }, h("p", { class: "missing" }, report.aaiError || "The AAI lint couldn't read this site."))];
   const out = [h("section", { class: "card" },
     h("div", { class: "aai-head" },
@@ -684,6 +755,15 @@ $("copy-fixes").addEventListener("click", async () => {
 $("open-connect").addEventListener("click", openConnect);
 $("rescan").addEventListener("click", () => scan(true));
 $("error-retry").addEventListener("click", () => scan(true));
+$("access-allow").addEventListener("click", allowSite);
+$("access-page").addEventListener("click", () => scan(true, "page"));
+// A grant from the icon click's prompt, from the Allow button, or from chrome://extensions: scan again.
+chrome.permissions.onAdded.addListener(() => scan(false));
+chrome.permissions.onRemoved.addListener(() => scan(false));
+chrome.storage.onChanged.addListener((changes, area) => {
+  const n = area === "session" && changes.access?.newValue;
+  if (n && (!pinnedTab || n.tabId === pinnedTab) && n.state !== "granted") scan(false);
+});
 $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) select(b.dataset.tab); });
 $("tabs").addEventListener("keydown", (e) => {
   if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;

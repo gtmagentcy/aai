@@ -10,6 +10,8 @@ AAI Lens is a Chrome extension (Manifest V3) that shows a page's SEO meta in one
 
 **In your own Chrome:** `chrome://extensions` → turn on Developer mode → Load unpacked → pick the `extension/` folder of this repo. Then click the AAI Lens icon in the toolbar (pin it from the puzzle-piece menu) or press ⌥⇧L on any page.
 
+**Site access (since 0.4.1).** AAI Lens has no host access at install, only `activeTab` and optional host permissions. Clicking the icon (or ⌥⇧L) opens the panel and asks Chrome, in that same click, for the one site you are on: the host and its registrable domain's subdomains, over http and https (`https://*.stripe.com/*` and so on; `src/lib/site-access.js`). Chrome shows its prompt once per site and remembers the answer. Until you allow it the panel shows "Allow AAI Lens to read stripe.com?" with an Allow button; if you decline you get "Try again" and **Scan this page only**, which reads the rendered page through activeTab and makes no request to the site (SEO from the page, no AAI score, marked "needs your OK"). A site you already allowed scans straight away, and the panel follows the active tab across allowed sites as before; on a site not allowed yet it asks you to click the icon, because Chrome hides that tab's URL until then.
+
 The side panel has four views. The design follows the AAI launch brand (tokens, Inter bundled locally, launch-style art; see [docs/DESIGN.md](docs/DESIGN.md)), and every section opens one level at a time: row → checks → why it matters → the fix → the spec on gtmagentcy.com/aai/.
 
 - **Overview:** a one-line verdict, the SEO score (out of 100) and the AAI score (out of 75) side by side, AAI by dimension, SEO by group, the biggest fixes, and the title, description, H1 and canonical at a glance.
@@ -53,17 +55,19 @@ gtmagentcy.com/aai/ loses 9 points on Act: no form with a real action URL on the
 ## Develop
 
 ```sh
-npm test                              # Agent run unit tests, then fixtures + live sites, both scores, compared with the AAI CLI
+npm test                              # unit tests (Agent run, site access), then fixtures + live sites, both scores, compared with the AAI CLI
 npm run test:unit                     # Agent run step generation only (no network)
-npm run qa                            # real Chrome: 17 sites, unscannable pages, keyboard, axe, 360px, Agent run, Connect
+npm run qa                            # real Chrome: 18 sites, unscannable pages, keyboard, axe, 360px, Agent run, Connect, the access screens
 npm run package                       # dist/aai-lens-<version>.zip, extension files only
 OFFLINE=1 npm test                    # fixtures only
 node scripts/test.mjs https://x.com   # any URLs
-npm run load-check                    # real Chrome over CDP: installs, service worker, panel scan, screenshots
+npm run load-check                    # real Chrome over CDP: installs, the permission prompt path (⌥⇧L, ask, decline, page only), panel scans vs the CLI, screenshots
 npm run icons                         # icons/*.svg -> PNGs
 ```
 
 Chrome 137+ ignores `--load-extension`. The scripts launch Chrome with `--enable-unsafe-extension-debugging --remote-debugging-port=<port> --user-data-dir=<profile>` and install with CDP `Extensions.loadUnpacked`; the side panel is opened with `chrome.sidePanel.open()` evaluated with a user gesture.
+
+Chrome's permission prompt is browser UI that CDP can't click. `load-check` drives the real path on the build as shipped (⌥⇧L sent to the page runs `action.onClicked`, grants activeTab and opens the prompt, which stays open headless), and uses a shim on `chrome.permissions` for the decline answer. Scans in `load-check` and `qa` run on a **test flag**: a temp copy of the extension with the host permissions pre-granted (`scripts/pregrant.mjs`); the shipped files are never changed.
 
 | File | Role |
 |---|---|
@@ -80,7 +84,7 @@ Chrome 137+ ignores `--load-extension`. The scripts launch Chrome with `--enable
 
 ## Privacy
 
-Nothing leaves the browser except the requests to the site being scanned. See [PRIVACY.md](PRIVACY.md).
+Nothing leaves the browser except the requests to the site being scanned, and only once you have allowed that site. See [PRIVACY.md](PRIVACY.md).
 
 ## Chrome Web Store
 
