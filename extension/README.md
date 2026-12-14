@@ -39,16 +39,16 @@ The lint runs on the URL in the tab, exactly as the CLI does when given that URL
 
 The SEO score is 17 checks in four weighted groups (Basics 40%, Content 25%, Technical 25%, Sharing 10%), measured on the rendered DOM.
 
-## Scores on 2026-12-13
+## Scores on 2026-12-14
 
 | Page | SEO | AAI (extension) | AAI (CLI, same URL) |
 |---|---|---|---|
-| https://gtmagentcy.com/aai/ | 90/100 | 51/75 Readable | 51/75, every check agrees |
-| https://stripe.com/ | 91/100 | 36/75 Closed | 36/75, every check agrees |
+| https://gtmagentcy.com/aai/ | 90/100 | 66/75 Readable | 66/75, every check agrees |
+| https://stripe.com/ | 91/100 | 51/75 Readable | 51/75, every check agrees |
 | fixture `agent-ready` (local http) | 89/100 | 70/75 Operable | 70/75 |
 | fixture `closed` (noindex, GPTBot blocked) | 20/100 | 5/75 Closed, capped | 5/75 |
 
-gtmagentcy.com/aai/ loses its 24 points on Act: no form with a real action URL on the pages checked, no OpenAPI, no MCP card or `/mcp` endpoint (the booking link is found).
+gtmagentcy.com/aai/ loses 9 points on Act: no form with a real action URL on the pages checked. Every other check passes.
 
 ## Develop
 
