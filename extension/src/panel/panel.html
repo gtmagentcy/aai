@@ -36,6 +36,15 @@
         <p class="state-body" id="error-body"></p>
         <button class="btn" id="error-retry" type="button">Try again</button>
       </section>
+      <section id="access" class="state" hidden>
+        <p class="state-title" id="access-title"></p>
+        <p class="state-body" id="access-body"></p>
+        <div class="state-actions">
+          <button class="btn primary" id="access-allow" type="button">Allow</button>
+          <button class="btn" id="access-page" type="button">Scan this page only</button>
+        </div>
+        <p class="state-fine">Chrome asks once per site and remembers your answer. Requests are made without your cookies, and nothing is sent anywhere else. You can remove access in chrome://extensions.</p>
+      </section>
       <div id="panes" hidden></div>
     </main>
 

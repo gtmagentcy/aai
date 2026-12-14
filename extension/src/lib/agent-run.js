@@ -69,6 +69,15 @@ export function agentRun(report) {
     score: a ? { total: a.total, of: a.of, band: a.band, capped: a.capped } : null,
   });
 
+  /* The person hasn't allowed AAI Lens to read the site: nothing was fetched. */
+  if (!a && report.limited) {
+    ai(`On it. I'll read ${host} the way I read any site: plain HTTP, no browser, no account.`);
+    tool("Discover", "read", "Read", host + (report.path || "/"), false, `Needs your OK to read ${report.limited.site}. Nothing was fetched.`);
+    ai(`I can see the page you're on, but I haven't been allowed to read ${report.limited.site}'s files yet, so I can't tell you whether it fits. Allow it and scan again.`);
+    messages.push(result("blocked", "Needs your OK to read the site"));
+    return { prompt, outcome: "blocked", messages, dims: dims(), host, name };
+  }
+
   /* The lint could not load the page at all. */
   if (!a) {
     ai(`On it. I'll read ${host} the way I read any site: plain HTTP, no browser, no account.`);

@@ -71,6 +71,10 @@ main { flex: 1; }
 .state { padding: 16px; }
 .state-title { font-weight: 600; font-size: 15px; color: var(--ink); margin: 16px 0 6px; letter-spacing: -0.2px; }
 .state-body { color: var(--muted); margin: 0 0 14px; }
+.state-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.state-fine { color: var(--muted); font-size: 12px; margin: 16px 0 0; }
+.limited { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.limited p { margin: 0; }
 .steps { list-style: none; margin: 0; padding: 0; color: var(--muted); font-size: 12px; }
 .steps li { padding: 3px 0 3px 16px; position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .steps li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--cloud); }

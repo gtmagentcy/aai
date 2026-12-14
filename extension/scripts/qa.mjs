@@ -5,6 +5,12 @@
  *
  *   node scripts/qa.mjs            writes .test-out/qa.json and prints a table
  *   ROOT=/path/to/unzipped node scripts/qa.mjs    QA a packaged copy
+ *
+ * Since 0.4.1 the extension has no host access until the person allows a site,
+ * through Chrome's prompt, which CDP can't click. QA therefore runs on the test
+ * flag: a pre-granted temp copy (scripts/pregrant.mjs), and checks the ask,
+ * decline and page-only screens with a shim on chrome.permissions. The prompt
+ * path on the build as shipped is in scripts/load-check.mjs.
  */
 import { createServer } from "node:http";
 import { mkdtemp, rm, writeFile, mkdir, readFile } from "node:fs/promises";
@@ -14,9 +20,12 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 import { launchChrome, waitForCdp, targets, newTab, closeTab, session, waitFor, sleep } from "./cdp.mjs";
+import { pregrantedCopy, permissionShim } from "./pregrant.mjs";
 
 const here = join(dirname(fileURLToPath(import.meta.url)), "..");
-const root = process.env.ROOT || here;
+const shipped = process.env.ROOT || here;
+const root = await pregrantedCopy(shipped);
+console.log(`Test flag: QA runs on a pre-granted copy of ${shipped} (${root}); Chrome's permission prompt can't be clicked over CDP.`);
 const PORT = 9446;
 const out = join(here, ".test-out");
 await mkdir(join(here, "docs/qa"), { recursive: true });
@@ -80,7 +89,7 @@ const UNSUPPORTED = [
 /* ---------------------------------------------------------------- chrome */
 const profile = await mkdtemp(join(tmpdir(), "aai-lens-qa-"));
 const chrome = launchChrome({ port: PORT, profile, headless: !process.env.HEADFUL, extensions: true, args: ["--window-size=1400,950", "about:blank"] });
-const results = { when: new Date().toISOString(), root, sites: [], unsupported: [], behaviour: [], errors: { sw: [], panel: [] } };
+const results = { when: new Date().toISOString(), root: shipped, testFlag: "pre-granted copy", sites: [], unsupported: [], behaviour: [], errors: { sw: [], panel: [] } };
 const rec = (name, pass, detail = "") => { results.behaviour.push({ name, pass: !!pass, detail }); console.log(`${pass ? "✓" : "✗"} ${name}${detail ? "  " + detail : ""}`); };
 
 try {
@@ -110,7 +119,7 @@ try {
   const ctl = await session(ctlT.webSocketDebuggerUrl);
   await waitFor(ctl, "!!(window.chrome && chrome.tabs)", 10000);
   const tabIds = async () => JSON.parse(await ctl.evaluate("chrome.tabs.query({}).then((t) => JSON.stringify(t.map((x) => x.id)))"));
-  async function panelFor(url) {
+  async function panelFor(url, shim) {
     const before = new Set(await tabIds());
     const tab = await newTab(PORT, url);
     let tabId;
@@ -128,6 +137,7 @@ try {
       if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errs.push(m.params.args.map((a) => a.value ?? a.description).join(" "));
     });
     await hs.send("Emulation.setDeviceMetricsOverride", { width: 380, height: 860, deviceScaleFactor: 2, mobile: false });
+    if (shim) { await hs.send("Page.enable"); await hs.send("Page.addScriptToEvaluateOnNewDocument", { source: permissionShim(shim) }); }
     await hs.send("Page.navigate", { url: `${ext}?tab=${tabId}` });
     await sleep(300);
     return { tab, helper, hs, errs };
@@ -333,6 +343,38 @@ try {
   rec("no console errors in the panel during the behaviour tests", !p.errs.length, p.errs.join(" | ").slice(0, 300));
   hs.close();
 
+  // Site access: ask, decline, page only (Chrome's answer comes from the shim)
+  {
+    const q = await panelFor("https://stripe.com/", "decline");
+    const st = await waitFor(q.hs, "document.body.dataset.state === 'access' && document.body.dataset.access", 20000).catch(() => null);
+    rec("a site not allowed yet: the panel asks first, naming the site", st === "ask" && /stripe\.com/.test(await q.hs.evaluate("document.getElementById('access-allow').textContent")),
+      await q.hs.evaluate("document.getElementById('access-title').textContent"));
+    const ax = async () => AXE ? JSON.parse(await q.hs.evaluate((await readFile(AXE, "utf8")) + ";axe.run(document, { runOnly: ['wcag2a','wcag2aa','wcag21aa'] }).then((r) => JSON.stringify(r.violations.map((v) => v.id)))")) : [];
+    const a1 = await ax();
+    await q.hs.evaluate("document.getElementById('access-allow').click(), 1", { userGesture: true });
+    const dec = await waitFor(q.hs, "document.body.dataset.access === 'declined' && document.getElementById('access-allow').textContent", 10000).catch(() => null);
+    const asked = await q.hs.evaluate("JSON.stringify(window.__permRequests[0].origins)");
+    rec("Allow asks Chrome for this site only; declined shows Try again", dec === "Try again" && asked === JSON.stringify(["https://stripe.com/*", "http://stripe.com/*", "https://*.stripe.com/*", "http://*.stripe.com/*"]), asked);
+    await q.hs.evaluate("document.getElementById('access-page').click(), 1");
+    const po = await waitFor(q.hs, "window.__report && window.__report.limited && document.body.dataset.state === 'report' && JSON.stringify({ seo: __report.seo.score, requests: __report.requests.length, aai: __report.aai })", 30000).then(JSON.parse).catch(() => null);
+    rec("Scan this page only: SEO from the page, no AAI score, no request to the site", po && po.aai === null && po.requests === 0, po ? `SEO ${po.seo} · ${po.requests} requests` : "no report");
+    let worst = 0;
+    await q.hs.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 800, deviceScaleFactor: 2, mobile: false });
+    for (const v of ["overview", "seo", "aai", "run"]) {
+      await q.hs.evaluate(`document.querySelector('[data-tab=${v}]').click(); document.querySelectorAll('details').forEach((d) => (d.open = true)); document.querySelector('[data-run=skip]') && document.querySelector('[data-run=skip]').click(); 1`);
+      await sleep(300);
+      worst = Math.max(worst, await q.hs.evaluate("document.documentElement.scrollWidth - innerWidth"));
+    }
+    const runTitle = await q.hs.evaluate("window.__run && window.__run.messages.at(-1).title");
+    rec("page only: every view renders at 360px, Agent run says it needs your OK", worst <= 0 && /Needs your OK/.test(runTitle || ""), `${worst}px · ${runTitle}`);
+    const a2 = await ax();
+    rec("axe-core on the access screen and the page-only report: no violations", !a1.length && !a2.length, [...a1, ...a2].join(", "));
+    rec("no console errors on the access screens", !q.errs.length, q.errs.join(" | ").slice(0, 300));
+    q.hs.close();
+    await closeTab(PORT, q.helper.id);
+    await closeTab(PORT, q.tab.id);
+  }
+
   // Tab following, in the real side panel
   const a = await newTab(PORT, "https://stripe.com/");
   await sleep(2500);
@@ -368,6 +410,7 @@ try {
   slow.close();
   await sleep(300);
   await rm(profile, { recursive: true, force: true }).catch(() => {});
+  await rm(root, { recursive: true, force: true }).catch(() => {});
 }
 await writeFile(join(out, "qa.json"), JSON.stringify(results, null, 2));
 const fails = [...results.sites, ...results.unsupported, ...results.behaviour].filter((r) => !r.pass);

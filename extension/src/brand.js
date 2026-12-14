@@ -6,7 +6,7 @@
  */
 export const BRAND = {
   name: "AAI Lens",
-  version: "0.4.0",
+  version: "0.4.1",
   tagline: "SEO meta and the AAI score of any page, in one click.",
   /** Where "learn more / fix it" goes. */
   aaiHome: "https://gtmagentcy.com/aai/",

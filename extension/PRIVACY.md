@@ -1,12 +1,18 @@
 # Privacy policy: AAI Lens
 
-**Last updated: 2026-12-13**
+**Last updated: 2026-12-14**
 
 AAI Lens does not collect, transmit, store or sell any personal information.
 
 ## What the extension does
 
-When you open it on a page, AAI Lens reads that page's rendered content (title, meta tags, headings, images, links, structured data) and makes a small number of requests to the same website: the page itself, `robots.txt`, `llms.txt`, `agents.md`, `sitemap.xml`, the usual OpenAPI and MCP locations (`/openapi.json`, `/.well-known/mcp.json`, one `initialize` call to `/mcp`), and up to five of the site's own pages whose links look like the core flow (contact, demo, pricing, sign-up). These are the checks of the open AAI lint (https://github.com/gtmagentcy/aai).
+When you click the AAI Lens icon on a page, AAI Lens reads that page's rendered content (title, meta tags, headings, images, links, structured data) and makes a small number of requests to the same website: the page itself, `robots.txt`, `llms.txt`, `agents.md`, `sitemap.xml`, the usual OpenAPI and MCP locations (`/openapi.json`, `/.well-known/mcp.json`, one `initialize` call to `/mcp`), and up to five of the site's own pages whose links look like the core flow (contact, demo, pricing, sign-up). These are the checks of the open AAI lint (https://github.com/gtmagentcy/aai).
+
+## Site access, one site at a time
+
+AAI Lens has no access to any website when you install it. The first time you click its icon on a site, Chrome asks whether AAI Lens may read that site (for example `stripe.com` and its subdomains, such as `www.stripe.com`). Only if you choose Allow does it make the requests above, and only to that site. Chrome remembers your answer, so you are not asked again for that site; you can remove access at any time in `chrome://extensions` (AAI Lens → Details → Site access).
+
+If you don't allow it, AAI Lens can still show the SEO meta of the page you clicked on, read from the page in your tab, with no request to the site; the AAI checks wait for your OK.
 
 ## What leaves your browser
 
@@ -37,11 +43,12 @@ Results stay in memory for the tab and are discarded when you navigate, close th
 
 | Permission | Why |
 |---|---|
+| `activeTab` | When you click the icon, read the page you are on |
 | `scripting` | Read the rendered content of the page you are on |
 | `sidePanel` | Show the report |
-| `storage` | Remember the dashboard address you enter in Connect |
+| `storage` | Remember the dashboard address you enter in Connect, and, for the browser session only, the answer to the last site-access prompt so the panel can show it |
 | `declarativeNetRequestWithHostAccess` | Label the extension's own requests with an honest `aai-lint` user agent, only for the scanned site, removed after the scan |
-| `http://*/*`, `https://*/*` | Fetch `robots.txt`, `llms.txt` and the other public files of whatever site you scan |
+| Optional: `http://*/*`, `https://*/*` | Not granted at install. Chrome asks you for one site at a time when you scan it; only then does AAI Lens fetch that site's `robots.txt`, `llms.txt` and the other public files |
 
 ## Contact
 

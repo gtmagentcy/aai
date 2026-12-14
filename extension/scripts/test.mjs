@@ -21,7 +21,8 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 
 import { collectPage } from "../src/collect.js";
-import { analyze } from "../src/lib/scan.js";
+import { analyze, analyzePage } from "../src/lib/scan.js";
+import { agentRun } from "../src/lib/agent-run.js";
 import { fixList } from "../src/lib/fixlist.js";
 import { BRAND } from "../src/brand.js";
 import * as dash from "../src/lib/connect.js";
@@ -106,6 +107,12 @@ try {
   ok(bad.dom.images.missingAlt === 2, "closed: 2 images without alt");
   ok(/Fix list/.test(fixList(bad)) && /llms\.txt/.test(fixList(bad)), "closed: fix list includes the llms.txt fix with its template URL");
   ok(/github\.com\/gtmagentcy\/aai\/blob\/main\/templates\/llms\.txt/.test(fixList(bad)), "closed: template paths become absolute URLs");
+
+  // Page only (access to the site declined): the same DOM, no request, no AAI score.
+  const po = analyzePage({ dom: good.dom, url: good.url, site: "127.0.0.1" });
+  ok(po.aai === null && po.limited?.site === "127.0.0.1" && po.requests.length === 0, "page only: no AAI score, no request, marked limited");
+  ok(/^Page only/.test(po.verdict) && /Fix list/.test(fixList(po)), `page only: verdict "${po.verdict}", fix list builds`);
+  ok(/Needs your OK/.test(agentRun(po).messages.at(-1).title), "page only: Agent run says it needs your OK");
 
   await connectTest(fixtureUrl("agent-ready"));
 
