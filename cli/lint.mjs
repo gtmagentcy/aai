@@ -160,11 +160,32 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
   check("Boundaries", "human-route", "A route to a person", !!human, human ? human.href.replace(/\?.*/, "") : "No email, phone, contact, support or help link",
     "Link an email address, a contact page or a help centre in the HTML, so an agent that hits a wall can hand over to a person.");
 
-  // ---- Value before the gate (signs only; the real test is a walk-through)
-  const corpus = (agentsOk ? agents.text : "") + "\n" + (llmsOk ? llms.text : "");
-  const noLogin = /(no (account|login|sign-?up)|without (an )?(account|login|signing up)|sandbox|claim (link|it|the))/i.test(corpus);
-  check("Value before the gate", "first-value-signs", "Says what an agent can do before an account", noLogin,
-    noLogin ? "agents.md or llms.txt describes a no-login path or a claim link" : "Nothing says what an agent can reach before sign-up",
+  // ---- Value before the gate (signs only, 0 points; the real test is a walk-through)
+  // Looks in agents.md, llms.txt, the pages already read, and at most two more same-site pages whose
+  // link sounds like a way in without an account (a playground, a sandbox, test mode).
+  const signPages = [];
+  const seenSign = new Set(pages.map((p) => p.url.split("#")[0]));
+  const llmsLinks = llmsOk ? [...llms.text.matchAll(/\[([^\]]*)\]\(([^)\s]+)\)/g)].map((m) => { try { return { href: new URL(m[2], llms.url).href, text: m[1] }; } catch { return null; } }).filter(Boolean) : [];
+  for (const l of [...llmsLinks, ...homeLinks]) {
+    if (signPages.length >= 2) break;
+    let u; try { u = new URL(l.href); } catch { continue; }
+    if (!/^https?:$/.test(u.protocol) || !sameSite(u.host.replace(/^www\./, ""))) continue;
+    if (!SIGN_LINK_PATH.test(u.pathname) && !SIGN_LINK_TEXT.test(l.text)) continue;
+    const href = u.href.split("#")[0];
+    if (seenSign.has(href)) continue;
+    seenSign.add(href);
+    const r = await get(href);
+    if (r.ok) signPages.push(r);
+  }
+  const sources = [
+    ...(agentsOk ? [{ where: "agents.md", text: agents.text, agentFile: true }] : []),
+    ...(llmsOk ? [{ where: "llms.txt", text: llms.text, agentFile: true }] : []),
+    ...[...pages, ...signPages].map((p) => ({ where: p.url, text: isHtml(p) ? strip(p.text) : p.text })),
+  ];
+  const sign = firstValueSign(sources);
+  check("Value before the gate", "first-value-signs", "Says what an agent can do before an account", !!sign,
+    sign ? `"${sign.phrase}" ${sign.where.includes("/") ? "on" : "in"} ${sign.where}`
+      : `No sign of a no-login path in ${[agentsOk && "agents.md", llmsOk && "llms.txt", `${pages.length + signPages.length} page(s)`].filter(Boolean).join(", ")}`,
     "Design one first result an agent can reach with no login, then ask for the account with a claim link. See docs/patterns/agent-sign-up.md");
 
   // ---- Trust
@@ -184,7 +205,7 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
     host: new URL(home.url).host, title, siteName: siteName || new URL(home.url).host, description, ogImage, icon, email,
     booking: booking ? booking.href : "", jobGuess,
     llms: llmsOk ? llms.text.slice(0, 4000) : "", agents: agentsOk ? agents.text.slice(0, 6000) : "",
-    form: agentForms[0] || null, formsSeen: pages.reduce((n, p) => n + forms(p.text).length, 0), pagesChecked: pages.map((p) => p.url),
+    form: agentForms[0] || null, formsSeen: pages.reduce((n, p) => n + forms(p.text).length, 0), pagesChecked: [...pages, ...signPages].map((p) => p.url),
     openapi, mcp,
   };
   const passed = checks.filter((c) => c.pass).length;
@@ -202,9 +223,41 @@ export const DIMENSIONS = [
   { id: "Discover", points: 20 }, { id: "Act", points: 30 }, { id: "Value before the gate", points: 25 },
   { id: "Boundaries", points: 15 }, { id: "Trust", points: 10 },
 ];
+// Signs of a first result before an account. Conservative on purpose: "free trial", "sign up free",
+// "no credit card required" and "No account? Sign up" are the gate, not a way past it, so they never count.
+const SIGNS = [
+  /\bno[- ](?:account|login|log-?in|sign-?up|registration|api key)s?(?: is| are)? (?:needed|required|necessary)\b/i,
+  /\bwithout (?:an? |any )?(?:account|login|log-?in|signing up|sign-?up|registering|registration|api key|creating an account)\b/i,
+  /\bno-(?:login|signup|sign-up|account)\b/i,
+  /\bkeyless (?:access|api|requests?|calls?|endpoints?|mode|tier)\b/i,
+  /\b(?:public|open|interactive|online|live) (?:sandbox|playground)\b/i,
+  /\btry (?:it|this|them) (?:in|on) (?:the|our|a) (?:sandbox|playground)\b/i,
+  /\bclaim (?:link|url)\b/i,
+];
+// agents.md and llms.txt are written to agents, so their looser wording counts there (as before 0.4.3).
+const SIGNS_AGENT_FILE = /\b(?:no (?:account|login|sign-?up)\b(?!\?)|sandbox|claim (?:it|the))/i;
+const NEGATED = /\b(?:can(?:no|')t|can not|cannot|not|never|unable to|won't|don't)\s+(?:\S+\s+){0,3}$/i;
+const SIGN_LINK_PATH = /(playground|sandbox|try-?it|test-?mode|keyless|no-?(login|signup|sign-up|account))/i;
+const SIGN_LINK_TEXT = /\b(playground|sandbox|no (login|sign-?up|account))\b/i;
+
+/** The first sign in sources ([{ where, text, agentFile }]) of a result an agent can reach before an account. */
+export function firstValueSign(sources) {
+  for (const s of sources) {
+    const text = s.text.replace(/(?:https?:\/\/|\]\(\/)[^\s)]*/g, " "); // words in links are not claims
+    for (const re of s.agentFile ? [...SIGNS, SIGNS_AGENT_FILE] : SIGNS) {
+      for (const m of text.matchAll(new RegExp(re.source, "gi"))) {
+        if (NEGATED.test(text.slice(Math.max(0, m.index - 40), m.index))) continue;
+        return { phrase: m[0].replace(/\s+/g, " ").trim(), where: s.where };
+      }
+    }
+  }
+  return null;
+}
+
 export function estimate(checks) {
   const by = {};
   for (const d of DIMENSIONS) by[d.id] = { got: 0, of: d.id === "Value before the gate" ? 0 : d.points, untested: d.id === "Value before the gate" };
+  by["Value before the gate"].signs = checks.some((c) => c.id === "first-value-signs" && c.pass);
   for (const c of checks) if (POINTS[c.id] && c.pass) by[c.dim].got += POINTS[c.id];
   let total = Object.values(by).reduce((a, b) => a + b.got, 0);
   const capped = checks.some((c) => c.id === "ai-crawlers" && !c.pass);

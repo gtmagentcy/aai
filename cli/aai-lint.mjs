@@ -38,7 +38,14 @@ const g = c(32), r = c(33), d = c(2), b = c(1);
 console.log(`\n${b("AAI lint")} · ${result.url}\n`);
 let dim = "";
 for (const k of result.checks) {
-  if (k.dim !== dim) { dim = k.dim; console.log(`  ${dim}`); }
+  const untested = result.estimate.by[k.dim]?.untested;
+  if (k.dim !== dim) { dim = k.dim; console.log(`  ${dim}${untested ? d("  needs a walk-through, not in the 75") : ""}`); }
+  if (untested) {
+    // Signs only, never a fail: the dimension is scored by a walk-through of the product.
+    console.log(`    ${k.pass ? g("✓ Signs found") : d("· No signs yet")}  ${d(k.detail)}`);
+    if (k.fix) console.log(`      ${d("next:")} ${k.fix}`);
+    continue;
+  }
   console.log(`    ${k.pass ? g("✓") : r("✗")} ${k.label}  ${d(k.detail)}`);
   if (k.fix) console.log(`      ${d("fix:")} ${k.fix}`);
 }
