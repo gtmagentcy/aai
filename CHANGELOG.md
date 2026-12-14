@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.4.2 (unreleased)
+## 0.4.3 (unreleased)
+
+- **Lint: value before the gate.** `first-value-signs` now also reads the pages the lint already fetched (home and flow pages) and at most two more same-site pages whose link sounds like a way in without an account (playground, sandbox, test mode, try it), found in llms.txt or on the home page. It counts plain claims such as "no signup required", "without an API key", "keyless mode", "public sandbox" or a claim link, and never "free trial", "sign up free", "no credit card required" or "No account? Sign up". Words inside link URLs and negated phrases ("can't … without an account") don't count. `found` names the phrase and where it was: `"keyless mode" in agents.md`. Still a sign worth 0 points; the 75-point scale is unchanged. `estimate().by["Value before the gate"].signs` says whether one was found.
+- **Display:** the CLI, the local dashboard and AAI Lens show this dimension as "Needs a walk-through", plus "signs found ✓" when the lint saw one, instead of a failed check or a bare "untested".
+
+## 0.4.2
 
 - **Flows:** draw the job an agent does on your site as boxes, like a Zapier zap. Each box has a filter, a definition of done and where it happens; live events mark it working, waiting or failing. Counts in order, leaves out scripts and crawlers, shows the evidence, judges failing on the last 7 days. `aai demo` opens with a sign-up flow built.
 - **MCP:** `lint_site` on the dashboard's MCP server; flow tools listed on Ask your agent; Codex setup.

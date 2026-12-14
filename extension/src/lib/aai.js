@@ -81,6 +81,7 @@ export function aaiView(result) {
       got: by.got,
       of: by.of,
       untested: by.untested,
+      signs: !!by.signs,
       question: DIM_QUESTION[d.id],
       learnMore: learnMore(d.id),
       checks,
