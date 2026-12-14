@@ -94,7 +94,9 @@ Four steps, in this order, each with the points it's worth and the open checks f
 | **Measure** | The server tap, so agent visits show up even when no JavaScript runs | 15 minutes | The agent funnel |
 | **Value** | One first result an agent can get for its person before an account, then a claim link | A sprint or more | Value before the gate 25 |
 
-Mark the steps the scan already passes as done. Then ask: "Start with <first open step> now?"
+Mark the steps the scan already passes as done. A passing check only means the file exists: read
+llms.txt and agents.md against the profile and today's site, and list anything stale (an old product
+name, a price the owner doesn't publish, a service that's gone) as a fix in the Read step. Then ask: "Start with <first open step> now?"
 
 ## 5. Do the steps
 
