@@ -62,3 +62,14 @@ test("fix advice follows the lint: missing file vs. agents not reaching it", asy
   assert.match(f.fix, /agents\.md is there/);
   assert.match(fixFor("rules", { checks: [{ id: "agents-md", pass: false }] }).fix, /^Publish/);
 });
+
+test("the funnel counts a request once when the server tap and the hosting logs both report it", () => {
+  const list = [
+    ev({ event: "request", ua: "Claude-User/1.0", path: "/llms.txt", method: "GET", status: 200, session: "srv", source: "server", ts: at(0) }),
+    ev({ event: "request", ua: "Claude-User/1.0", path: "/llms.txt", method: "GET", status: 200, session: "log", source: "log", ts: at(1) }),
+    ev({ event: "request", ua: "Claude-User/1.0", path: "/llms.txt", method: "GET", status: 200, session: "log2", source: "log", ts: at(60) }),
+  ];
+  const f = funnel(list, { now: t0 + 3600_000 });
+  assert.equal(f.total, 2, "the log copy within 5 s is dropped, the later read is kept");
+  assert.equal(f.journeys, 2);
+});

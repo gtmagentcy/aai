@@ -9,20 +9,20 @@
 .m-note{color:var(--muted);font-size:13.5px;margin-top:14px;max-width:80ch}
 .m-note code,.inst-note code{font-family:var(--mono);font-size:12.5px;background:var(--mist);padding:1px 5px;border-radius:5px}
 .m-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.m-ctl select,.inst-form input{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--cloud);border-radius:8px;background:#fff;color:var(--ink)}
+.m-ctl select,.inst-form input{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--cloud);border-radius:8px;background:var(--surface);color:var(--ink)}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);padding:0 4px}
 .live i{width:8px;height:8px;border-radius:50%;background:var(--accent);opacity:.45;transition:opacity .2s,transform .2s}
 .live.is-on i{opacity:1;transform:scale(1.35)}
 
 /* KPI row */
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
-.kpi{border:1px solid var(--mist);border-radius:14px;padding:14px 14px 12px;background:#fff;display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi{border:1px solid var(--mist);border-radius:14px;padding:14px 14px 12px;background:var(--surface);display:flex;flex-direction:column;gap:2px;min-width:0}
 .kpi span{font-size:12.5px;color:var(--muted)}
 .kpi b{font-size:26px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .kpi small{font-size:12px;color:var(--muted);line-height:1.35}
 
 /* journey map */
-.fn{list-style:none;margin:0;padding:18px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;border:1px solid var(--mist);border-radius:18px;background:linear-gradient(#fff,#fbfbfb)}
+.fn{list-style:none;margin:0;padding:18px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;border:1px solid var(--mist);border-radius:18px;background:linear-gradient(var(--surface),var(--surface-2))}
 .fn-st{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;position:relative}
 .fn-rate{font-size:12px;font-weight:600;color:var(--accent-text);background:var(--accent-wash);border-radius:999px;padding:2px 8px;font-variant-numeric:tabular-nums}
 .fn-rate--first{color:var(--muted);background:var(--mist);font-weight:500}
@@ -35,7 +35,7 @@
 
 /* drop-offs */
 .drops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.drop{display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;border:1px solid var(--mist);border-radius:16px;padding:16px;background:#fff}
+.drop{display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;border:1px solid var(--mist);border-radius:16px;padding:16px;background:var(--surface)}
 .drop-n{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border-right:1px solid var(--mist);padding-right:10px}
 .drop-n b{font-size:28px;letter-spacing:-.6px;color:var(--warn);font-variant-numeric:tabular-nums}
 .drop-n span{font-size:12px;color:var(--warn)}
@@ -50,7 +50,7 @@
 .mx-wrap{overflow-x:auto;border:1px solid var(--mist);border-radius:16px}
 .mx{border-collapse:collapse;width:100%;min-width:760px;font-size:13.5px}
 .mx th,.mx td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--mist);font-variant-numeric:tabular-nums}
-.mx thead th{font-size:12px;font-weight:600;color:var(--muted);background:#fafafa}
+.mx thead th{font-size:12px;font-weight:600;color:var(--muted);background:var(--surface-2)}
 .mx th[scope=row],.mx thead th:first-child{text-align:left}
 .mx th[scope=row] b{display:block;font-weight:600}
 .mx-k{font-size:11.5px;color:var(--muted);font-weight:400}
@@ -63,7 +63,7 @@
 .jr,.feed{list-style:none;margin:0;padding:0;border:1px solid var(--mist);border-radius:16px;overflow:hidden}
 .jr li+li,.feed li+li{border-top:1px solid var(--mist)}
 .jr a{display:grid;grid-template-columns:minmax(0,1.4fr) auto minmax(0,.8fr) auto;align-items:center;gap:12px;padding:10px 14px;color:var(--ink);text-decoration:none}
-.jr a:hover{background:#fafafa}
+.jr a:hover{background:var(--surface-2)}
 .jr-who b{display:block;font-size:14px}
 .jr-who span,.jr-ago{font-size:12px;color:var(--muted)}
 .jr-path{display:flex;gap:3px}

@@ -8,7 +8,7 @@ result before anyone is asked to sign up. Every product already has one. This re
 designing it on purpose: the definition, an open spec, a lint you can run on any site, templates,
 patterns, and the chat-flow component we use to show it.
 
-> Status: **v0.1, a working draft** (8 November 2026). The weights and the patterns will change as
+> Status: **spec v0.2, package 0.4.2** (December 2026). The weights and the patterns will change as
 > more products are built and scored. Issues and pull requests are how they change.
 
 ## Why it matters
@@ -106,6 +106,9 @@ npx @gtmagentcy/aai demo     # a demo site with all three taps and ~100 simulate
 npx @gtmagentcy/aai serve    # the dashboard and collector on your machine
 ```
 
+- **Flows:** draw the job an agent does on your site as boxes, like a Zapier zap. Each box says
+  which events count, what done means (a rule, and in your words) and where it happens; live events
+  mark it working, waiting or failing. Start from self-serve sign-up, booked demo or checkout.
 - **Agent funnel:** journeys per step and per agent, where they stop and the fix for each
   (copyable as a prompt for your coding agent), time to first value, signups from the agent path,
   and a live feed.
@@ -134,6 +137,16 @@ sign-up gate or reaches first value, reads agents.md, and ends with "recommended
 from `chrome://extensions` → Developer mode → Load unpacked → `extension/`.
 
 ![AAI Lens: Agent run](extension/docs/screenshots/agent-run.png)
+
+## Use it inside your agent
+
+AAI is also a hosted MCP server, no install and no auth: `https://gtmagentcy.com/api/aai/mcp`
+(score a site, get the fix per check, draft its llms.txt, agents.md, OpenAPI and MCP card).
+
+- **Claude Code:** `/plugin marketplace add gtmagentcy/aai`, then `/plugin install aai@gtmagentcy`.
+  That adds the server and three skills: `aai-audit`, `aai-implement`, `aai-measure` ([plugin/](plugin)).
+- **Claude, ChatGPT, Codex, Cursor, VS Code:** setup for each at
+  [gtmagentcy.com/aai/docs](https://gtmagentcy.com/aai/docs/).
 
 ## Dogfooding
 

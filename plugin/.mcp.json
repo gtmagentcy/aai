@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "aai": {
+      "type": "http",
+      "url": "https://gtmagentcy.com/api/aai/mcp"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "gtmagentcy",
+  "owner": { "name": "GTMagentcy", "email": "netanel@gtmagentcy.com" },
+  "metadata": { "description": "AAI (Agent Application Interface): make a site usable by AI agents and measure the agent funnel." },
+  "plugins": [
+    {
+      "name": "aai",
+      "source": "./plugin",
+      "description": "Score a site for AI agents, write its llms.txt, agents.md, OpenAPI and MCP card, and install the agent-funnel taps. Three skills plus the hosted AAI MCP server.",
+      "homepage": "https://gtmagentcy.com/aai/docs/",
+      "license": "MIT",
+      "keywords": ["aai", "agents", "llms.txt", "agents.md", "mcp", "agent-readiness"]
+    }
+  ]
+}

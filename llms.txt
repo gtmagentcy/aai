@@ -1,0 +1,43 @@
+# AAI: the Agent Application Interface
+
+> AAI is the interface a product exposes to AI agents: everything an agent needs to find the product, act on it for its person, know what it may and may not do, and reach the first useful result before anyone is asked to sign up. This open-source project has the spec, a lint and builder you run with `npx @gtmagentcy/aai <site>`, templates, patterns, and an agent-funnel tracker with a local dashboard and an MCP server. MIT for code, CC BY 4.0 for the spec.
+
+Run it on any site (public pages only, Node 20+, no dependencies):
+
+- `npx @gtmagentcy/aai <site>`: every check with a fix, then a local app that builds llms.txt, agents.md, openapi.json and the MCP card
+- `npx @gtmagentcy/aai <site> --json`: the result as JSON; `--strict` exits 1 on a failed check
+- `npx @gtmagentcy/aai serve`: the dashboard, collector and MCP server at http://localhost:4319
+
+## Spec
+
+- [SPEC.md](https://github.com/gtmagentcy/aai/blob/main/SPEC.md): the definition, the five dimensions (Discover, Act, Value before the gate, Boundaries, Trust), the score, conformance bands, and §6 the agent-funnel event model
+- [Implementing AAI](https://github.com/gtmagentcy/aai/blob/main/docs/implementing.md): the build order, by points recovered
+
+## Use it from an agent
+
+- [The MCP server](https://github.com/gtmagentcy/aai/blob/main/docs/mcp.md): lint a site, read the funnel, list flows and their status; setup for Claude Code, Codex and Cursor
+- [AGENTS.md](https://github.com/gtmagentcy/aai/blob/main/AGENTS.md): the agent guide to this repo and its commands
+
+## Build
+
+- [Templates](https://github.com/gtmagentcy/aai/tree/main/templates): llms.txt, agents.md, openapi.json
+- [Agent sign-up](https://github.com/gtmagentcy/aai/blob/main/docs/patterns/agent-sign-up.md): first value with no login, the account last
+- [Forms an agent can submit](https://github.com/gtmagentcy/aai/blob/main/docs/patterns/agent-forms.md)
+- [Boundaries: agents.md](https://github.com/gtmagentcy/aai/blob/main/docs/patterns/boundaries.md)
+- [First value over MCP](https://github.com/gtmagentcy/aai/blob/main/docs/patterns/mcp-first-value.md)
+- [Claim links](https://github.com/gtmagentcy/aai/blob/main/docs/patterns/claim-link.md)
+
+## Measure
+
+- [Taps](https://github.com/gtmagentcy/aai/blob/main/taps/README.md): server, action and browser taps that feed one agent funnel
+- [Agent funnel research](https://github.com/gtmagentcy/aai/blob/main/docs/research/2026-11-09-agent-funnel-tracking.md): the agent registry and its sources
+
+## Contribute
+
+- [CONTRIBUTING.md](https://github.com/gtmagentcy/aai/blob/main/CONTRIBUTING.md): implementation reports, patterns, lint checks, spec proposals with evidence
+- [Repository](https://github.com/gtmagentcy/aai) · [npm](https://www.npmjs.com/package/@gtmagentcy/aai) · [AAI on gtmagentcy.com](https://gtmagentcy.com/aai/)
+
+## Optional
+
+- [Industries](https://github.com/gtmagentcy/aai/blob/main/docs/industries.md): what AAI could look like for airlines, hotels, clinics, banks and cities
+- [Dogfood record](https://github.com/gtmagentcy/aai/blob/main/examples/gtmagentcy.md): AAI on gtmagentcy.com

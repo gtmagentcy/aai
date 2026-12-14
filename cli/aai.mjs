@@ -21,6 +21,7 @@ const cmd = pos[0];
 if (!cmd || flags.has("--help")) {
   console.log(`usage:
   aai <url> [--dir <folder>]        lint a site, then open the dashboard
+                                    (--json, --strict or --no-open: report only)
   aai serve [--host 0.0.0.0]        dashboard + collector
   aai import <access.log> --site <key>
   aai demo                          demo site + simulated agents
@@ -47,10 +48,7 @@ if (cmd === "serve") {
   const { runDemo } = await import("../examples/demo-site/demo.mjs");
   await runDemo(common);
 } else {
-  const { lint } = await import("./lint.mjs");
-  let result;
-  try { result = await lint(cmd); } catch (e) { console.error(e.message); process.exit(2); }
-  console.log(`\nAAI lint · ${result.url}: ${result.passed}/${result.total} checks pass · public estimate ${result.estimate.total}/75 (${result.estimate.band})`);
-  const { serve } = await import("./serve.mjs");
-  await serve({ ...common, first: result });
+  // A site: the full report, then the app. aai-lint reads the same argv, so --json, --strict and
+  // --no-open work here too.
+  await import("./aai-lint.mjs");
 }
