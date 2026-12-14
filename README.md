@@ -144,7 +144,7 @@ AAI is also a hosted MCP server, no install and no auth: `https://gtmagentcy.com
 (score a site, get the fix per check, draft its llms.txt, agents.md, OpenAPI and MCP card).
 
 - **Claude Code:** `/plugin marketplace add gtmagentcy/aai`, then `/plugin install aai@gtmagentcy`.
-  That adds the server and three skills: `aai-audit`, `aai-implement`, `aai-measure` ([plugin/](plugin)).
+  That adds the server and four skills: `aai-onboard` (start here), `aai-audit`, `aai-implement`, `aai-measure` ([plugin/](plugin)).
 - **Claude, ChatGPT, Codex, Cursor, VS Code:** setup for each at
   [gtmagentcy.com/aai/docs](https://gtmagentcy.com/aai/docs/).
 
