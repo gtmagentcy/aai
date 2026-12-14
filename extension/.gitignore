@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.chrome-profile/
+.test-out/
+.DS_Store
+store/

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+  <!-- The 16px drawing: no chevron, heavier ring, so it reads in a tab strip. -->
+  <rect width="16" height="16" rx="3.5" fill="#08090a"/>
+  <circle cx="6.9" cy="6.9" r="3.6" fill="none" stroke="#ffffff" stroke-width="1.9"/>
+  <line x1="9.8" y1="9.8" x2="13" y2="13" stroke="#14b386" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

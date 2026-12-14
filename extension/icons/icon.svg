@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- AAI Lens: an ink tile like the GTMagentcy favicon, a white lens, the accent handle,
+       and the accent chevron from the mark inside the lens. -->
+  <rect width="128" height="128" rx="28" fill="#08090a"/>
+  <circle cx="56" cy="56" r="29" fill="none" stroke="#ffffff" stroke-width="11"/>
+  <polyline points="49,43 61,56 49,69" fill="none" stroke="#098969" stroke-width="9" stroke-linejoin="miter" stroke-linecap="butt"/>
+  <line x1="79" y1="79" x2="103" y2="103" stroke="#098969" stroke-width="15" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AAI Lens</title>
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body data-state="loading">
+    <header class="bar">
+      <img class="logo" src="../../icons/icon32.png" alt="" width="22" height="22" />
+      <div class="bar-id">
+        <strong>AAI Lens</strong>
+        <span class="host" id="host">…</span>
+      </div>
+      <button class="icon-btn" id="rescan" type="button" title="Scan again" aria-label="Scan this page again">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 1.5V5H10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+    </header>
+
+    <nav class="seg" id="tabs" role="tablist" aria-label="Views" hidden>
+      <button role="tab" type="button" data-tab="overview" aria-selected="true">Overview</button>
+      <button role="tab" type="button" data-tab="seo" aria-selected="false">SEO</button>
+      <button role="tab" type="button" data-tab="aai" aria-selected="false">AAI</button>
+      <button role="tab" type="button" data-tab="run" aria-selected="false">Agent run</button>
+    </nav>
+
+    <main id="view">
+      <section id="loading" class="state">
+        <div class="art art-loading" aria-hidden="true"><img src="art/hero.jpg" alt="" /></div>
+        <p class="state-title">Reading this page the way an agent does</p>
+        <ul class="steps" id="steps" aria-live="polite"></ul>
+      </section>
+      <section id="error" class="state" hidden>
+        <p class="state-title">Can't scan this page</p>
+        <p class="state-body" id="error-body"></p>
+        <button class="btn" id="error-retry" type="button">Try again</button>
+      </section>
+      <div id="panes" hidden></div>
+    </main>
+
+    <footer class="foot" id="foot" hidden>
+      <button class="btn primary" id="copy-fixes" type="button">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 10.5V3.5A1 1 0 0 1 4 2.5h6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        Copy fix list
+      </button>
+      <button class="btn ghost" id="open-connect" type="button" aria-haspopup="dialog">Connect<span class="opt">optional</span></button>
+    </footer>
+
+    <dialog id="connect" aria-labelledby="connect-title"></dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <script type="module" src="panel.js"></script>
+  </body>
+</html>

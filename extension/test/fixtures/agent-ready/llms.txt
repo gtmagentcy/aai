@@ -1,0 +1,6 @@
+# Acme Quotes
+
+> Instant, binding freight quotes for small US shippers. No account needed to get a quote.
+
+- [Get a quote](/api/quote): POST origin, destination, weight; returns JSON with price and a reference.
+- [Rules for agents](/agents.md)
