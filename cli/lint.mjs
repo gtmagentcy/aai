@@ -69,7 +69,13 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
   const robots = await get("/robots.txt");
   const llms = await get("/llms.txt");
   const agents = await get("/agents.md");
-  const sitemap = await get("/sitemap.xml");
+  // Sitemaps declared in robots.txt (the standard place), then the default path.
+  const declared = robots.ok ? [...robots.text.matchAll(/^\s*sitemap\s*:\s*(\S+)/gim)].map((m) => m[1]) : [];
+  let sitemap = { ok: false, text: "" }, sitemapPath = "";
+  for (const u of [...declared.slice(0, 3), "/sitemap.xml"]) {
+    const r = await get(u);
+    if (r.ok && /<urlset|<sitemapindex/i.test(r.text)) { sitemap = r; sitemapPath = u.startsWith("/") ? u : new URL(u).pathname; break; }
+  }
 
   // ---- Discover
   const text = strip(home.text);
@@ -83,7 +89,15 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
     "Publish /llms.txt: what you do, for whom, and the links an agent should read first. Template: templates/llms.txt");
   check("Discover", "structured-data", "Structured data", /application\/ld\+json/i.test(home.text),
     /application\/ld\+json/i.test(home.text) ? "JSON-LD on the home page" : "No JSON-LD on the home page", "Add Organization (and Product or Service) JSON-LD to the home page.");
-  check("Discover", "sitemap", "Sitemap", sitemap.ok && /<urlset|<sitemapindex/i.test(sitemap.text), sitemap.ok ? "/sitemap.xml" : "No /sitemap.xml", "Publish /sitemap.xml.");
+  check("Discover", "sitemap", "Sitemap", !!sitemapPath, sitemapPath ? (declared.length ? `${sitemapPath} (from robots.txt)` : sitemapPath) : declared.length ? "The sitemap robots.txt points to doesn't load" : "No sitemap in robots.txt and none at /sitemap.xml",
+    "Publish /sitemap.xml, or list it in robots.txt with a Sitemap: line.");
+
+  // The core job, as far as the home page says
+  const jobGuess = /book a demo|request a demo|get a demo|talk to sales/i.test(text) ? "demo"
+    : /get a quote|request a quote|free quote/i.test(text) ? "quote"
+    : /start (a |your )?(free )?trial|try (it )?free/i.test(text) ? "trial"
+    : /sign up|get started|create (an |your )?account/i.test(text) ? "signup"
+    : /\b(add to cart|buy now|shop now)\b/i.test(text) ? "buy" : "contact";
 
   // ---- Act: look at the home page plus up to 5 same-site pages that sound like the core flow
   const homeLinks = links(home.text, home.url);
@@ -104,8 +118,14 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
     agentForms.length ? `${agentForms[0].method.toUpperCase()} ${agentForms[0].action} on ${agentForms[0].page}` : `No form with a real action target on ${pages.length} page(s) checked`,
     "Give your core form (demo, quote, sign-up) a real action URL that accepts a plain POST, and say so in agents.md. See docs/patterns/agent-forms.md");
   const booking = pages.flatMap((p) => links(p.text, p.url)).find((l) => BOOKING.test(l.href));
-  check("Act", "booking-url", "A booking link in the HTML", !!booking, booking ? booking.href : "No scheduling link found",
-    "Put the booking link in the HTML (not only inside a widget) so an agent can hand it to its person.");
+  // Self-serve products (sign-up, trial, buy) need no meeting: a start link in the HTML does the same job.
+  const selfServe = ["signup", "trial", "buy"].includes(jobGuess);
+  const startLink = selfServe && !booking ? homeLinks.find((l) => new URL(l.href).host === new URL(home.url).host &&
+    /(sign-?up|register|get-?started|start|trial|pricing|cart|checkout)/i.test(new URL(l.href).pathname)) : null;
+  check("Act", "booking-url", selfServe && !booking ? "A start link in the HTML" : "A booking link in the HTML", !!(booking || startLink),
+    booking ? booking.href : startLink ? `Self-serve: ${startLink.href.replace(/[?#].*/, "")} (no booking needed)` : selfServe ? "No sign-up or start link in the HTML" : "No scheduling link found",
+    selfServe ? "Put a plain sign-up or start link in the HTML (not only behind a script) so an agent can hand it to its person."
+      : "Put the booking link in the HTML (not only inside a widget) so an agent can hand it to its person.");
   let openapi = null;
   for (const p of ["/openapi.json", "/openapi.yaml", "/.well-known/openapi.json", "/swagger.json"]) {
     const r = await get(p);
@@ -132,9 +152,13 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
     !agentsOk ? "No agents.md at /agents.md" : hasMay && hasMayNot ? "Says what is permitted and what is not" : "agents.md found, but it doesn't list both permitted and not-permitted actions",
     "Publish /agents.md with a Permitted and a Not permitted list, and how to reach a person. Template: templates/agents.md");
   const allLinks = pages.flatMap((p) => links(p.text, p.url));
-  const human = allLinks.find((l) => /^mailto:|^tel:/i.test(l.href)) || allLinks.find((l) => /\/contact/i.test(l.href));
-  check("Boundaries", "human-route", "A route to a person", !!human, human ? human.href.replace(/\?.*/, "") : "No mailto, tel or contact link",
-    "Link an email address or a contact page in the HTML, so an agent that hits a wall can hand over to a person.");
+  const rootHost = new URL(home.url).host.replace(/^www\./, "");
+  const sameSite = (h) => h === rootHost || h.endsWith("." + rootHost);
+  const human = allLinks.find((l) => /^mailto:|^tel:/i.test(l.href))
+    || allLinks.find((l) => { try { const u = new URL(l.href); return sameSite(u.host.replace(/^www\./, "")) &&
+      (/\/(contact|support|help|sales|talk-to-sales|contact-sales|customer-service)(\b|\/|$)/i.test(u.pathname) || /^(help|support|contact)\./i.test(u.host)); } catch { return false; } });
+  check("Boundaries", "human-route", "A route to a person", !!human, human ? human.href.replace(/\?.*/, "") : "No email, phone, contact, support or help link",
+    "Link an email address, a contact page or a help centre in the HTML, so an agent that hits a wall can hand over to a person.");
 
   // ---- Value before the gate (signs only; the real test is a walk-through)
   const corpus = (agentsOk ? agents.text : "") + "\n" + (llmsOk ? llms.text : "");
@@ -145,7 +169,7 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
 
   // ---- Trust
   check("Trust", "https", "HTTPS", new URL(home.url).protocol === "https:", new URL(home.url).protocol, "Serve the site over HTTPS.");
-  check("Trust", "page-weight", "Cheap to read", home.text.length < 500_000, `${Math.round(home.text.length / 1024)} KB of HTML`, "Keep the HTML of key pages under ~500 KB.");
+  check("Trust", "page-weight", "Cheap to read", home.text.length < 1_500_000, `${Math.round(home.text.length / 1024)} KB of HTML`, "Keep the HTML of key pages under ~1.5 MB.");
 
 
   // ---- what the app needs to draw the site and pre-fill the builder
@@ -156,11 +180,6 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
   const ogImage = abs(pick(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i), home.url);
   const icon = abs(pick(/<link[^>]+rel=["'][^"']*icon[^"']*["'][^>]+href=["']([^"']+)/i) || "/favicon.ico", home.url);
   const email = (allLinks.find((l) => /^mailto:/i.test(l.href)) || {}).href?.replace(/^mailto:/i, "").replace(/\?.*/, "") || "";
-  const jobGuess = /book a demo|request a demo|get a demo|talk to sales/i.test(text) ? "demo"
-    : /get a quote|request a quote|free quote/i.test(text) ? "quote"
-    : /start (a |your )?(free )?trial|try (it )?free/i.test(text) ? "trial"
-    : /sign up|get started|create (an |your )?account/i.test(text) ? "signup"
-    : /\b(add to cart|buy now|shop now)\b/i.test(text) ? "buy" : "contact";
   const meta = {
     host: new URL(home.url).host, title, siteName: siteName || new URL(home.url).host, description, ogImage, icon, email,
     booking: booking ? booking.href : "", jobGuess,
