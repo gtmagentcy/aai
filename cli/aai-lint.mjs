@@ -12,7 +12,7 @@
  * Reads public pages only, about a dozen requests. It is a lint, not the AAI score: "Value before
  * the gate" lives inside the product and needs a walk-through. No dependencies; Node 18+.
  */
-import { lint } from "./lint.mjs";
+import { lint, firstValueLine } from "./lint.mjs";
 
 const argv = process.argv.slice(2);
 const flags = new Set(argv.filter((a) => a.startsWith("--")));
@@ -42,7 +42,9 @@ for (const k of result.checks) {
   if (k.dim !== dim) { dim = k.dim; console.log(`  ${dim}${untested ? d("  needs a walk-through, not in the 75") : ""}`); }
   if (untested) {
     // Signs only, never a fail: the dimension is scored by a walk-through of the product.
-    console.log(`    ${k.pass ? g("✓ Signs found") : d("· No signs yet")}  ${d(k.detail)}`);
+    console.log(`    ${k.pass ? g("✓ Documented") : d("· No signs yet")}  ${d(k.detail)}${k.pass ? d(" · confirm with a walk-through") : ""}`);
+    // What an agent gets before an account, quoted from the site's agent files.
+    if (k.id === "first-value-signs" && result.meta.firstValue) console.log(`      ${d("before an account:")} ${firstValueLine(result.meta.firstValue)}`);
     if (k.fix) console.log(`      ${d("next:")} ${k.fix}`);
     continue;
   }

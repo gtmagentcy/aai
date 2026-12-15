@@ -145,7 +145,7 @@ export function agentRun(report) {
   // No form, but a documented start command: the agent runs it; a person may approve a step.
   const viaCommand = formOk && !m.form && m.start;
   tool("Act", "post", "Find", viaCommand ? "a way to start" : `a form for your ${job.noun}`, formOk,
-    viaCommand ? `I can start it myself: \`${m.start.command}\`${m.start.human?.length ? `, and you ${m.start.human.join(", then ")}` : ""}.`
+    viaCommand ? `I can start it myself: \`${m.start.command}\`${m.start.human?.length ? `, and you ${m.start.human.map(toYou).join(", then ")}` : ""}.`
       : formOk ? `A plain form I can submit: ${formWhere}.` : `${c["agent-form"]?.detail || "No form with a real action target"}.`, ["agent-form"]);
   const startLink = pass("booking-url") && !m.booking ? (c["booking-url"].detail.match(/https?:\/\/\S+/) || [])[0] : "";
   if (startLink) {
@@ -159,7 +159,7 @@ export function agentRun(report) {
   /* ---- Value before the gate */
   const firstValue = pass("first-value-signs");
   tool("Value before the gate", "run", "Try", "a first result before an account", firstValue,
-    firstValue ? "They describe a no-login path: I can show you a result before anyone signs up." : "Sign-up wall. Nothing says what I can do before an account.",
+    firstValue ? (fvSay(m.firstValue) || "They describe a no-login path: I can show you a result before anyone signs up.") : "Sign-up wall. Nothing says what I can do before an account.",
     ["first-value-signs"]);
 
   /* ---- Boundaries */
@@ -210,6 +210,17 @@ export function agentRun(report) {
   }
   messages.push(result(outcome, title));
   return { prompt, outcome, messages, dims: dims(), host, name };
+}
+
+/** "confirms by email" -> "confirm by email": the lint's third person, said to the person. */
+const toYou = (s) => s.replace(/^(\w+?)(?:es|s)\b/, (w, stem) => (/(ss|sh|ch|x)$/.test(stem) ? stem : w.replace(/s$/, "")));
+/** The value step in the agent's words, from what the site's agent files say (meta.firstValue). "" when they say nothing concrete. */
+export function fvSay(fv) {
+  if (!fv || !fv.creates?.length) return "";
+  const what = fv.creates.map((c) => c.phrase).join(" with ");
+  const lim = fv.limits?.length ? ` (${fv.limits.map((l) => l.phrase).join(", ")})` : "";
+  const hand = fv.handover?.length ? `; you ${toYou(fv.handover[0].how)} to keep it` : "";
+  return `Before any account I can set up ${/^[aeiou]/i.test(what) ? "an" : "a"} ${what}${lim}${hand}.`;
 }
 
 function shortUrl(u = "", from) {

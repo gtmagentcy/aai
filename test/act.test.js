@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { lint, agentStart, mcpUrls, brandStem, codeSnippets } from "../cli/lint.mjs";
+import { lint, agentStart, mcpUrls, brandStem, codeSnippets, firstValueDetails, firstValueLine } from "../cli/lint.mjs";
 
 // Act credits agent paths documented for agents (0.4.4). Fixtures in test/fixtures/act/ are trimmed copies of
 // novu.co, agentinbox.md and clerk.com as served on 2026-12-15; nothing here fetches the network.
@@ -17,7 +17,7 @@ function web(files) {
     let f = files[`${opts.method || "GET"} ${key}`] ?? files[key];
     if (typeof f === "string") f = { status: 200, body: f };
     const status = f ? f.status : 404, body = f ? f.body : "not found";
-    const headers = { "content-type": body.startsWith("<!doctype") ? "text/html" : "text/plain", "www-authenticate": f?.auth || "" };
+    const headers = { "content-type": body.startsWith("<!doctype") ? "text/html" : "text/plain", "www-authenticate": f?.auth || "", link: f?.link || "" };
     return { url: u.href, status, ok: status >= 200 && status < 300, headers: { get: (n) => headers[n.toLowerCase()] || null }, text: async () => body };
   };
   return { fetch, asked };
@@ -156,4 +156,76 @@ test("helpers: brand stems, code snippets, MCP URLs", () => {
   assert.equal(brandStem("novu.co"), "novu");
   assert.deepEqual(codeSnippets("Run `a` then\n```sh\nb\n```\n", false), ["b\n", "a"]);
   assert.deepEqual(mcpUrls('{"mcpServers":{"x":{"url":"https://api.acme.test/agents"}}}'), ["https://api.acme.test/agents"]);
+});
+
+// ---- What an agent gets before an account (meta.firstValue): display only, never points.
+const valueDim = (r) => r.estimate.by["Value before the gate"];
+
+test("first value, novu-like: a keyless temporary agent, ~5 free replies, expires ~24h, claimed through the in-channel link", async () => {
+  const { fetch, asked } = web({
+    "https://www.novu.co/": { status: 200, body: page("Novu", '<a href="https://cal.com/team/novu/novu-meeting">Book a demo</a>'), link: '</llms.txt>; rel="describedby", </agents.md>; rel="describedby", </auth.md>; rel="describedby"' },
+    "https://www.novu.co/llms.txt": fx("novu/llms.txt"),
+    "https://www.novu.co/agents.md": fx("novu/agents.md"),
+    "https://www.novu.co/auth.md": fx("novu/auth.md"),
+    "POST https://mcp.novu.co/": OAUTH,
+  });
+  const r = await lint("https://www.novu.co/", { fetch });
+  const fv = r.meta.firstValue;
+  assert.ok(asked.includes("GET https://www.novu.co/auth.md"), "auth.md from the Link header is read");
+  assert.equal(fv.creates[0].phrase, "keyless temporary agent");
+  assert.deepEqual(fv.limits.map((l) => l.phrase), ["~5 free replies", "expires in ~24h"]);
+  assert.equal(fv.limits[1].where, "auth.md");
+  assert.equal(fv.handover[0].how, "opens the in-channel claim link");
+  assert.deepEqual(fv.tools.cli, { package: "novu", commands: ["connect"] });
+  for (const x of [...fv.creates, ...fv.limits, ...fv.handover]) assert.ok(x.quote.replace(/…/g, "").split(/\s+/).length <= 15, `short quote: ${x.quote}`);
+  assert.equal(valueDim(r).got, 0, "still 0 points");
+  assert.equal(valueDim(r).of, 0, "and not in the 75");
+});
+
+test("first value, agentinbox-like: a free demo, 5-message limit, receive-only, claimed by approving a login code; CLI and MCP tools", async () => {
+  const { fetch } = web({
+    "https://www.agentinbox.md/": page("Agent Inbox", "<p>The inbox for AI agents.</p>"),
+    "https://www.agentinbox.md/llms.txt": fx("agentinbox/llms.txt"),
+    "https://www.agentinbox.md/agents.md": fx("agentinbox/agents.md"),
+    "https://www.agentinbox.md/.well-known/ard.json": fx("agentinbox/ard.json"),
+    "POST https://mcp.agentinbox.md/": OAUTH,
+  });
+  const r = await lint("https://www.agentinbox.md/", { fetch });
+  const fv = r.meta.firstValue;
+  assert.equal(fv.creates[0].phrase, "free demo");
+  assert.deepEqual(fv.limits.map((l) => l.phrase), ["5-message limit", "only receives"]);
+  assert.equal(fv.handover[0].how, "approves a login code");
+  assert.equal(fv.tools.cli.package, "@agentinbox/cli");
+  assert.deepEqual(fv.tools.cli.commands.slice(0, 3), ["connect", "setup", "login"], "the commands that start something come first");
+  assert.equal(fv.tools.mcp.count, 12);
+  assert.deepEqual(fv.tools.mcp.names.slice(0, 2), ["agent_card", "inbox_setup"]);
+  assert.equal(fv.tools.mcp.signIn, true);
+  assert.equal(fv.tools.mcp.where, "/.well-known/ard.json");
+  assert.match(firstValueLine(fv), /^free demo \(5-message limit, only receives\); the person approves a login code; tools: @agentinbox\/cli connect, setup, login/);
+  assert.equal(valueDim(r).got, 0);
+});
+
+test("first value, clerk-like: an accountless application with development keys, claimed with clerk auth login or the claim URL", async () => {
+  const { fetch } = web({
+    "https://clerk.com/": page("Clerk", '<a href="/sign-up">Start building</a><a href="/contact">Contact</a>'),
+    "https://clerk.com/llms.txt": fx("clerk/llms.txt"),
+    "https://clerk.com/auth.md": fx("clerk/auth.md"),
+    "https://clerk.com/.well-known/ard.json": fx("clerk/ard.json"),
+    "https://mcp.clerk.com/mcp/server-card": fx("clerk/server-card.json"),
+    "POST https://mcp.clerk.com/mcp": 'data: {"result":{"protocolVersion":"2025-06-18","serverInfo":{"name":"Clerk"}}}',
+  });
+  const r = await lint("https://clerk.com/", { fetch });
+  const fv = r.meta.firstValue;
+  assert.deepEqual(fv.creates.map((c) => c.phrase), ["accountless application", "development keys"]);
+  assert.deepEqual(fv.handover.map((x) => x.how), ["signs in with `clerk auth login`", "opens the claim URL"]);
+  assert.deepEqual(fv.tools.cli, { package: "clerk", commands: ["init", "auth login"] });
+  assert.equal(fv.tools.mcp, null, "the server card lists no tools");
+  assert.deepEqual(fv.sources, ["auth.md"]);
+});
+
+test("first value: nothing to say means null, and prose invents nothing", () => {
+  assert.equal(firstValueDetails([{ where: "llms.txt", text: "# Acme\n\n> Email for AI agents. Sign up for a free trial." }], "acme.test"), null);
+  assert.equal(firstValueLine(null), "");
+  assert.equal(firstValueDetails([{ where: "agents.md", text: "Run `npx other-tool setup`. Claim your prize today." }], "acme.test"), null,
+    "a third-party CLI and a claim with no way to do it say nothing");
 });

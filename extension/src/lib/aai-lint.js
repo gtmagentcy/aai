@@ -176,7 +176,7 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
   }
   check("Act", "openapi", "An OpenAPI description", !!openapi, openapi ? `Found at ${openapi}` : "No OpenAPI at the usual paths",
     "Publish /openapi.json for the endpoints an agent may call, even if it is only one. Template: templates/openapi.json");
-  let mcp = null, mcpVia = "", mcpAuth = false;
+  let mcp = null, mcpVia = "", mcpAuth = false, mcpTools = null;
   const INIT = { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "aai-lint", version: "0.1" } } }) };
   const mcpCard = await get("/.well-known/mcp.json");
@@ -197,13 +197,21 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
     try { if (ard.ok) ardJson = JSON.parse(ard.text); } catch {}
     const ardMcp = (ardJson && Array.isArray(ardJson.entries) ? ardJson.entries : []).filter((e) => e && /mcp/i.test(`${e.type || ""} ${e.identifier || ""}`)).slice(0, 3);
     let cardRead = false;
+    // Tool names an ard entry or a server card lists in public (no request of its own).
+    const toolNames = (o, where) => {
+      const list = (o && (Array.isArray(o.tools) ? o.tools.map((t) => (t && typeof t === "object" ? t.name : t)) : Array.isArray(o.capabilities) ? o.capabilities : [])) || [];
+      const names = list.filter((x) => typeof x === "string" && /^[\w.-]{2,60}$/.test(x));
+      if (names.length && !mcpTools) mcpTools = { names: names.slice(0, 50), where };
+    };
     for (const e of ardMcp) {
       let remotes = (e.data && Array.isArray(e.data.remotes) ? e.data.remotes : []).map((x) => x && x.url).filter(Boolean);
+      toolNames(e.data, ardPath.replace(/^https?:\/\/[^/]+/, ""));
+      toolNames(e, ardPath.replace(/^https?:\/\/[^/]+/, ""));
       const isCard = typeof e.url === "string" && /card|\.json$/i.test(e.url);
       if (!remotes.length && isCard && !cardRead && isSameSiteUrl(e.url, sameSite)) {
         cardRead = true; // the entry points to a server card: read its remotes (one request)
         const c = await get(e.url);
-        try { remotes = (JSON.parse(c.text).remotes || []).map((x) => x && x.url).filter(Boolean); } catch {}
+        try { const card = JSON.parse(c.text); remotes = (card.remotes || []).map((x) => x && x.url).filter(Boolean); toolNames(card, "the MCP server card"); } catch {}
       }
       if (!remotes.length && typeof e.url === "string" && !isCard) remotes = [e.url];
       for (const u of remotes) cands.push({ url: u, where: ardRel ? new URL(ardRel.href).pathname : "/.well-known/ard.json" });
@@ -211,7 +219,7 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
     if (!cands.length) {
       // No ard.json entry: the MCP server card at its well-known path (SEP-1649).
       const card = await get("/.well-known/mcp/server-card.json");
-      try { if (card.ok) for (const x of JSON.parse(card.text).remotes || []) if (x && x.url) cands.push({ url: x.url, where: "/.well-known/mcp/server-card.json" }); } catch {}
+      try { if (card.ok) { const j = JSON.parse(card.text); for (const x of j.remotes || []) if (x && x.url) cands.push({ url: x.url, where: "/.well-known/mcp/server-card.json" }); toolNames(j, "/.well-known/mcp/server-card.json"); } } catch {}
     }
     for (const src of [...agentSources, ...pages.map((p) => ({ where: p.url, text: p.text, html: true }))]) {
       for (const u of mcpUrls(src.html ? decode(src.text.replace(/<[^>]+>/g, " ")) : src.text)) cands.push({ url: u, where: src.where });
@@ -278,6 +286,12 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
     sign ? `"${sign.phrase}" ${sign.where.includes("/") ? "on" : "in"} ${sign.where}`
       : `No sign of a no-login path in ${[agentsOk && "agents.md", llmsOk && "llms.txt", `${pages.length + signPages.length + agentPages.length} page(s)`].filter(Boolean).join(", ")}`,
     "Design one first result an agent can reach with no login, then ask for the account with a claim link. See docs/patterns/agent-sign-up.md");
+  // What the no-login path gives, in the site's own words (agent files only; nothing fetched for it).
+  const firstValue = firstValueDetails([
+    ...(agentsOk ? [{ where: "agents.md", text: agents.text }] : []),
+    ...agentPages.filter((p) => !isHtml(p)).map((p) => ({ where: new URL(p.url).pathname.replace(/^\//, "") || p.url, text: p.text })),
+    ...(llmsOk ? [{ where: "llms.txt", text: llms.text }] : []),
+  ], rootHost, mcpTools ? { ...mcpTools, signIn: mcpAuth } : null);
 
   // ---- Trust
   check("Trust", "https", "HTTPS", new URL(home.url).protocol === "https:", new URL(home.url).protocol, "Serve the site over HTTPS.");
@@ -297,7 +311,7 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
     booking: booking ? booking.href : "", jobGuess,
     llms: llmsOk ? llms.text.slice(0, 4000) : "", agents: agentsOk ? agents.text.slice(0, 6000) : "",
     form: agentForms[0] || null, start: start || null, formsSeen: pages.reduce((n, p) => n + forms(p.text).length, 0), pagesChecked: [...pages, ...signPages, ...agentPages].map((p) => p.url),
-    openapi, mcp, mcpVia, mcpAuth,
+    openapi, mcp, mcpVia, mcpAuth, firstValue,
   };
   const passed = checks.filter((c) => c.pass).length;
   return { url: home.url, checked: new Date().toISOString(), meta, checks, passed, total: checks.length, estimate: estimate(checks) };
@@ -439,6 +453,113 @@ export function humanSteps(text, snippet) {
   if (/\bapprov\w*\b[^.]{0,80}\b(log-?in|sign-?in|code)\b|\b(log-?in|sign-?in|code)\b[^.]{0,80}\bapprov/i.test(near)) out.push("approves the sign-in code");
   if (/\bclaim(s|ed|ing)?\b/i.test(near)) out.push("claims the account");
   return out;
+}
+// ---- Value before the gate: what the no-login path gives, quoted from the site's agent files (0.4.4)
+const FV_CREATES = [
+  /\b(?:an? )?(?:isolated,? )?temporary (?:hosted )?(?:environment|agent|inbox|app(?:lication)?|instance|project|workspace)\b/i,
+  /\bfree demo(?: inbox)?\b|\bdemo inbox\b/i,
+  /\baccountless (?:\w+ )?app(?:lication)?\b/i,
+  /\b(?:public |free )?sandbox (?:project|account|environment|workspace|inbox)\b/i,
+  /\b(?:development|dev|test) keys\b/i,
+  /\b(?:development|dev) instance\b/i,
+];
+const FV_LIMITS = [
+  /~?\d+ free (?:replies|messages|runs|requests|emails|calls)\b/i,
+  /\b\d+-(?:message|reply|request|email) limit\b/i,
+  /\bexpires? (?:in|after) ~?\d+ ?(?:h|hours?|days?|minutes?)\b/i,
+  /\bonly receives\b|\breceive-only\b|\breceives email but can'?t send\b/i,
+  /\ba few (?:free )?(?:messages|replies)\b/i,
+];
+const fvPlain = (t) => t.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|__|`/g, "").replace(/^\s*#+\s*/gm, "");
+const fvSentences = (t) => fvPlain(t).split(/(?<=[.!?])\s+|\r?\n+|\s\|\s?/).map((s) => s.replace(/^[\s>*|-]+/, "").trim()).filter((s) => s.length > 3);
+/** At most ~15 words of a sentence, around the match. */
+function fvQuote(sentence, index) {
+  const words = sentence.split(/\s+/);
+  let at = 0, pos = 0;
+  for (let i = 0; i < words.length; i++) { if (pos + words[i].length >= index) { at = i; break; } pos += words[i].length + 1; }
+  const from = Math.max(0, Math.min(at - 6, words.length - 15));
+  const q = words.slice(from, from + 15).join(" ");
+  return (from > 0 ? "…" : "") + q + (from + 15 < words.length ? "…" : "");
+}
+function fvFind(sources, patterns, max, keyless = false) {
+  const out = [], seen = new Set();
+  pat: for (const re of patterns) for (const s of sources) for (const line of fvSentences(s.text)) {
+    if (out.length >= max) return out;
+    const m = line.match(re);
+    if (!m) continue;
+    const key = m[0].toLowerCase().replace(/^an? /, "").replace(/\d+/g, "#").split(" ").slice(-2).join(" ");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    let phrase = m[0].replace(/^an? /i, "");
+    if (keyless && /\bkeyless\b/i.test(line) && !/keyless|accountless/i.test(phrase)) phrase = "keyless " + phrase;
+    out.push({ phrase, quote: fvQuote(line, m.index), where: s.where });
+    continue pat;
+  }
+  return out;
+}
+/**
+ * What an agent gets before an account, as the site's own agent files say it ([{ where, text }], agents.md first):
+ * what it creates, its limits, how the person takes it over, and the tools named. Never invents: every item
+ * quotes its file. Returns null when nothing is said.
+ */
+export function firstValueDetails(sources, rootHost = "", mcpTools = null) {
+  const creates = fvFind(sources, FV_CREATES, 2, true);
+  let limits = fvFind(sources, FV_LIMITS, 3);
+  if (limits.some((l) => /\d/.test(l.phrase))) limits = limits.filter((l) => !/^a few /i.test(l.phrase) && !/^few /i.test(l.phrase));
+  // The hand-over: sentences that say how the person claims it.
+  const handover = [], methods = new Set();
+  for (const s of sources) {
+    const plain = fvPlain(s.text);
+    for (const line of fvSentences(s.text)) {
+      if (handover.length >= 2) break;
+      const c = line.search(/\bclaim/i);
+      if (c < 0) continue;
+      // One way per family: a link the person opens, or a sign-in the person does or approves.
+      let how = "", family = "", m;
+      if ((m = line.match(/\bsign(?:ing|s)? up (?:through|via|with) (?:the |an? )?((?:[\w-]+ )?)link\b/i))) { how = `signs up through the ${m[1]}link`; family = "link"; }
+      else if (/\b(?:log-?in|sign-?in|sign in|signs in)\b/i.test(line) && /\b(?:approv\w*|code)\b/i.test(line)) { how = "approves a login code"; family = "login"; }
+      else if (/\b(?:log-?in|sign in|signs in|sign-in)\b/i.test(line)) {
+        const at = plain.indexOf(line.slice(0, 40));
+        const after = at < 0 ? line : plain.slice(at, at + line.length + 160);
+        const cmd = after.match(/(?:npx\s+(?:-\w+\s+)*)?[\w@/.-]+(?:@[\w.]+)?\s+(?:auth\s+)?login\b/);
+        const bin = cmd ? cmd[0].replace(/^npx\s+(?:-\w+\s+)*/, "") : "";
+        how = bin && owns(bin.split(/\s/)[0], brandStem(rootHost)) ? `signs in with \`${bin.replace(/@[\w.]+/, "")}\`` : "signs in to claim it"; family = "login";
+      } else if ((m = line.match(/\b((?:[\w-]+ )?)claim[_ ](url|link)\b/i))) {
+        how = `opens the ${/^(the|a|an|print|prints|an?)\s$/i.test(m[1]) ? "" : m[1].toLowerCase()}claim ${m[2].toLowerCase() === "url" ? "URL" : "link"}`; family = "link";
+      }
+      if (!how || methods.has(family)) continue;
+      methods.add(family);
+      handover.push({ how, quote: fvQuote(line, c), where: s.where });
+    }
+  }
+  // Tools: the subcommands of the site's own CLI named in code, and MCP tool names listed in public.
+  const stem = brandStem(rootHost), cli = [], pkgs = new Set();
+  for (const s of sources) for (const raw of codeSnippets(s.text, false)) for (const line of raw.split(/\r?\n|&&|;/)) {
+    const m = line.trim().replace(/^\$\s+/, "").match(/^(?:npx|bunx|pnpm\s+dlx|yarn\s+dlx|uvx)\s+(?:-{1,2}[\w-]+\s+)*((?:@[\w.-]+\/)?[\w.-]+)(?:@[\w.^~-]+)?\s+([a-z][\w-]*)(?:\s+([a-z][\w-]*))?/);
+    if (!m || !owns(m[1], stem) || /^(skills|plugins)$/.test(m[1])) continue;
+    pkgs.add(m[1]);
+    const sub = m[3] && /^(auth|channel|contact|mcp|project|apps?|config)$/.test(m[2]) ? `${m[2]} ${m[3]}` : m[2];
+    if (!cli.includes(sub) && cli.length < 16) cli.push(sub);
+  }
+  // The commands that start something first, in the order the file gives the rest.
+  const firstRank = (c) => /^(setup|init|signup|sign-up|create|new|start|register|connect)\b/.test(c) ? 0 : /\blogin\b/.test(c) ? 1 : 2;
+  cli.sort((a, b) => firstRank(a) - firstRank(b));
+  cli.splice(12);
+  const tools = cli.length || mcpTools ? {
+    cli: cli.length ? { package: [...pkgs][0], commands: cli } : null,
+    mcp: mcpTools ? { count: mcpTools.names.length, names: mcpTools.names.slice(0, 5), where: mcpTools.where, signIn: !!mcpTools.signIn } : null,
+  } : null;
+  if (!creates.length && !limits.length && !handover.length && !tools) return null;
+  return { creates, limits, handover, tools, sources: [...new Set([...creates, ...limits, ...handover].map((x) => x.where))] };
+}
+/** One line for people: "a temporary environment (~5 free replies, expires in ~24h); the person signs up through the in-channel link". */
+export function firstValueLine(fv) {
+  if (!fv) return "";
+  const what = fv.creates.map((c) => c.phrase).join(" with ");
+  const lim = fv.limits.map((l) => l.phrase).join(", ");
+  const hand = fv.handover.map((x) => x.how).join(" or ");
+  const tools = fv.tools ? [fv.tools.cli && `${fv.tools.cli.package} ${fv.tools.cli.commands.slice(0, 6).join(", ")}`, fv.tools.mcp && `${fv.tools.mcp.count} MCP tools${fv.tools.mcp.signIn ? " (after sign-in)" : ""}`].filter(Boolean).join("; ") : "";
+  return [what && `${what}${lim ? ` (${lim})` : ""}`, !what && lim, hand && `the person ${hand}`, tools && `tools: ${tools}`].filter(Boolean).join("; ");
 }
 function startDetail(s) {
   const what = s.kind === "api" ? "Agent calls" : s.kind === "skill" ? "Agent installs" : "Agent runs";

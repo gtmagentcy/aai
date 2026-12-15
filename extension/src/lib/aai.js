@@ -82,6 +82,8 @@ export function aaiView(result) {
       of: by.of,
       untested: by.untested,
       signs: !!by.signs,
+      // The phrase the lint found ("keyless mode"), for the "Documented" label. Display only, no points.
+      signPhrase: by.signs ? ((checks.find((c) => c.id === "first-value-signs")?.detail || "").match(/^"([^"]+)"/) || [])[1] || "" : "",
       question: DIM_QUESTION[d.id],
       learnMore: learnMore(d.id),
       checks,
@@ -100,6 +102,11 @@ export function aaiView(result) {
       pagesChecked: result.meta.pagesChecked,
       openapi: result.meta.openapi,
       mcp: result.meta.mcp,
+      mcpVia: result.meta.mcpVia || "",
+      mcpAuth: !!result.meta.mcpAuth,
+      start: result.meta.start || null,
+      // What an agent gets before an account, quoted from the site's agent files (Value section, Agent run).
+      firstValue: result.meta.firstValue || null,
       // For the Agent run: read from the files the lint already fetched, nothing new.
       siteName: result.meta.siteName || "",
       description: result.meta.description || "",
