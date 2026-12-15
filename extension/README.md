@@ -84,7 +84,7 @@ Chrome's permission prompt is browser UI that CDP can't click. `load-check` driv
 
 ## Privacy
 
-Nothing leaves the browser except the requests to the site being scanned, and only once you have allowed that site. See [PRIVACY.md](PRIVACY.md).
+Nothing leaves the browser except the requests to the site being scanned, and only once you have allowed that site, plus anonymous usage counts (`src/lib/usage.js`): event names and enumerated values, never a site, a URL or a title. They are on by default and off with one switch on the welcome page or in the panel's Settings. Only a Web Store install sends them; an unpacked or test copy never does. See [PRIVACY.md](PRIVACY.md#anonymous-usage-counts).
 
 ## Chrome Web Store
 

@@ -100,6 +100,17 @@ main.wrap { padding-top: 32px; padding-bottom: 40px; display: flex; flex-directi
 
 .privacy { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; padding: 16px 22px; }
 .privacy svg { flex: none; color: var(--accent); }
+.privacy { align-items: flex-start; }
+.privacy svg { margin-top: 2px; }
+.privacy-t { display: flex; flex-direction: column; gap: 14px; }
+/* The anonymous usage-counts switch (src/lib/usage.js). Same control as the panel's settings. */
+.usage-toggle { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-size: 13px; color: var(--muted); padding-top: 14px; border-top: 1px solid var(--mist); }
+.usage-t b { display: block; color: var(--ink); font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+.usage-toggle input { appearance: none; flex: none; width: 34px; height: 20px; margin: 1px 0 0; border-radius: 99px; background: var(--cloud); position: relative; cursor: pointer; transition: background .15s; }
+.usage-toggle input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); box-shadow: rgba(0,0,0,.2) 0 1px 2px; transition: transform .15s; }
+.usage-toggle input:checked { background: var(--accent); }
+.usage-toggle input:checked::after { transform: translateX(14px); }
+@media (prefers-reduced-motion: reduce) { .usage-toggle input, .usage-toggle input::after { transition: none; } }
 
 /* ---------------------------------------------------------------- footer */
 .foot { border-top: 1px solid var(--mist); background: var(--white); }

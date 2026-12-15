@@ -9,8 +9,13 @@
  * with Replay. With prefers-reduced-motion it shows each step's end state,
  * without movement, and doesn't autoplay.
  */
+import { track } from "../lib/usage.js";
+
 const $ = (id) => document.getElementById(id);
 const stage = $("stage");
+// Anonymous usage counts (src/lib/usage.js): the demo started and reached its end, once per page view.
+const counted = new Set();
+const once = (ev) => { if (!counted.has(ev)) { counted.add(ev); track(ev); } };
 if (stage) init();
 
 async function init() {
@@ -272,6 +277,7 @@ async function init() {
     } else {
       playing = false;
       setMode("replay");
+      once("welcome_demo_complete");
     }
   }
   /** Jump to a step. From the controls, playback pauses there. */
@@ -287,6 +293,7 @@ async function init() {
     if (playing) schedule(STEPS[i].ms);
   }
   function play() {
+    once("welcome_demo_play");
     if (playBtn.dataset.mode === "replay") { playing = true; setMode("pause"); return go(0, true); }
     playing = true;
     setMode("pause");

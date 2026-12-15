@@ -67,6 +67,18 @@ const slow = await serve(async (req, res) => {
   await sleep(25000);
   res.writeHead(404); res.end();
 });
+// A stand-in for the usage collector (src/lib/usage.js): every batch the extension sends lands here.
+const usageHits = [];
+const usageSrv = await serve((req, res) => {
+  let body = "";
+  req.on("data", (c) => (body += c));
+  req.on("end", () => {
+    usageHits.push({ url: req.url, headers: req.headers, body });
+    res.writeHead(200, { "access-control-allow-origin": "*", "content-type": "application/json" });
+    res.end('{"ok":true}');
+  });
+});
+const USAGE = `http://127.0.0.1:${usageSrv.address().port}/e`;
 const M = `http://127.0.0.1:${main.address().port}`;
 const S = `http://127.0.0.1:${slow.address().port}`;
 await writeFile("/tmp/aai-lens-qa-file.html", "<!doctype html><title>local file</title><h1>file</h1>");
@@ -116,6 +128,8 @@ try {
   rec("service worker starts", !!worker, worker?.url);
   const sw = await session(worker.webSocketDebuggerUrl);
   await sw.send("Runtime.enable");
+  // Measurement on (the default), sent to the local stand-in instead of the collector.
+  await sw.evaluate(`chrome.storage.local.set({ usage_test_endpoint: ${JSON.stringify(USAGE)} }).then(() => 1)`);
   sw.on((m) => {
     if (m.method === "Runtime.exceptionThrown") results.errors.sw.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
     if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") results.errors.sw.push(m.params.args.map((a) => a.value ?? a.description).join(" "));
@@ -414,6 +428,24 @@ try {
     ps.close();
   } else rec("side panel follows the active tab", false, `could not open the side panel: ${opened}`);
 
+  // Anonymous usage counts: with measurement on, the scans above were counted, and no request
+  // to the collector carries a scanned site, a URL or a page title.
+  const uc = await newTab(PORT, `chrome-extension://${id}/src/panel/blank.html`);
+  const us = await session(uc.webSocketDebuggerUrl);
+  await waitFor(us, "!!(window.chrome && chrome.runtime)", 10000);
+  await us.evaluate("chrome.runtime.sendMessage({ type: 'usage-flush' }).catch(() => 1), 1");
+  await sleep(2000);
+  us.close();
+  await closeTab(PORT, uc.id);
+  const evs = usageHits.flatMap((h) => { try { return JSON.parse(h.body).events; } catch { return []; } });
+  const hosts = [...SITES.map(([, u]) => new URL(u).hostname), "127.0.0.1", "localhost", "stripe.com", "gtmagentcy.com", "aai-lens-qa-file"];
+  const leaks = usageHits.filter((h) => hosts.some((x) => h.body.includes(x.replace(/^www\./, ""))) || /https?:|www\./i.test(h.body));
+  const names = [...new Set(evs.map((e) => e.ev))].sort();
+  results.usage = { requests: usageHits.length, events: evs.length, names };
+  rec("usage counts on: scans are counted (scan_done, panel events)", evs.length > 0 && names.includes("scan_done"), `${usageHits.length} request(s), ${evs.length} events: ${names.join(", ")}`);
+  rec("usage counts never carry a scanned host, a URL or a title", !leaks.length && evs.every((e) => !e.p || !JSON.stringify(e.p).match(/[a-z0-9-]+\.[a-z]{2,}/i)), leaks.length ? leaks.map((h) => h.body.slice(0, 200)).join(" | ") : `checked ${hosts.length} hosts in ${usageHits.length} request(s)`);
+  rec("usage requests carry no cookie and no referrer", usageHits.every((h) => !h.headers.cookie && !h.headers.referer), "");
+
   results.errors.swCount = results.errors.sw.length;
   rec("no errors in the service worker for the whole run", !results.errors.sw.length, results.errors.sw.join(" | ").slice(0, 300));
   sw.close();
@@ -421,6 +453,7 @@ try {
 } finally {
   chrome.kill();
   main.close();
+  usageSrv.close();
   slow.closeAllConnections?.();
   slow.close();
   await sleep(300);

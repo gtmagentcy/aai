@@ -4,11 +4,17 @@
  * from the network and asks for no permission, that the guided demo's captures
  * and demo.json load and its controls work, and screenshots the page at 1280
  * wide (docs/welcome-1280.png) and the demo mid-step (docs/welcome-demo-step2.png).
+ * It also checks the anonymous usage counts (src/lib/usage.js) against a local
+ * stand-in for the collector: on by default, nothing about a site in what is
+ * sent, the switch clears the queue and makes a new install id, and screenshots
+ * the switch on the welcome page (docs/usage-toggle-welcome.png) and in the
+ * panel's settings (docs/usage-toggle-panel.png).
  *
  *   node scripts/welcome-shot.mjs
  *   ROOT=/path/to/unzipped node scripts/welcome-shot.mjs
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +27,14 @@ const STEP = Number(process.env.DEMO_STEP || 2); // the demo step to capture mid
 const outDemo = join(root, `docs/welcome-demo-step${STEP}.png`);
 const scrollY0 = () => 0; // the demo is measured with the page scrolled to the top
 const profile = await mkdtemp(join(tmpdir(), "aai-lens-welcome-"));
+const usageHits = [];
+const usageSrv = createServer((req, res) => {
+  let body = "";
+  req.on("data", (c) => (body += c));
+  req.on("end", () => { usageHits.push({ headers: req.headers, body }); res.writeHead(200, { "access-control-allow-origin": "*" }); res.end("{}"); });
+});
+await new Promise((r) => usageSrv.listen(0, "127.0.0.1", r));
+const USAGE = `http://127.0.0.1:${usageSrv.address().port}/e`;
 const chrome = launchChrome({ port: PORT, profile, extensions: true, args: ["--window-size=1280,900", "about:blank"] });
 const must = (cond, label) => { if (!cond) throw new Error(label); console.log("✓", label); };
 
@@ -43,6 +57,7 @@ try {
   s.on((m) => {
     if (m.method === "Network.requestWillBeSent" && !/^(chrome-extension|data):/.test(m.params.request.url)) remote.push(m.params.request.url);
   });
+  await s.evaluate(`chrome.storage.local.set({ usage_test_endpoint: ${JSON.stringify(USAGE)} }).then(() => 1)`);
   await s.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await s.send("Page.reload");
   await sleep(500);
@@ -92,6 +107,58 @@ try {
   must(remote.length === 0, `no network requests${remote.length ? ": " + remote.join(", ") : ""}`);
   must(JSON.parse(await s.evaluate("chrome.permissions.getAll().then((p) => JSON.stringify(p.origins))")).length === 0, "no site access granted or asked for");
 
+  // Anonymous usage counts: the switch, what is sent, and the off switch.
+  const store = () => s.evaluate("chrome.storage.local.get('usage').then((x) => JSON.stringify(x.usage || {}))").then(JSON.parse);
+  const flush = async () => { await s.evaluate("chrome.runtime.sendMessage({ type: 'usage-flush' }).catch(() => 1), 1"); await sleep(800); };
+  must(await s.evaluate("document.getElementById('usage-on').checked"), "usage counts: the welcome page's switch is on by default");
+  must(/anonymous usage counts \(no sites\), which you can turn off/.test(info.text) && /never which sites you scan/.test(info.text), "usage counts: the privacy line and the switch say what is counted");
+  await flush();
+  const evs = usageHits.flatMap((h) => JSON.parse(h.body).events);
+  must(evs.some((e) => e.ev === "install") && evs.some((e) => e.ev === "welcome_view") && evs.some((e) => e.ev === "welcome_cta" && e.p?.which === "copy_cmd"), `usage counts sent on flush: ${evs.map((e) => e.ev + (e.p ? JSON.stringify(e.p) : "")).join(", ")}`);
+  must(usageHits.every((h) => !/https?:|stripe|gtmagentcy\.com|www\./i.test(h.body) && !h.headers.cookie && !h.headers.referer), "usage counts carry no URL, no site, no cookie and no referrer");
+  const iid1 = (await store()).iid;
+  await s.evaluate("document.getElementById('usage-on').click(), 1", { userGesture: true });
+  await sleep(500);
+  const off = await store();
+  must(off.on === false && off.queue.length === 0 && !off.iid, "usage counts off: the queue and the install id are cleared");
+  const n = usageHits.length;
+  await s.evaluate("document.getElementById('copy-cmd').click(), 1", { userGesture: true });
+  await sleep(300);
+  await flush();
+  must(usageHits.length === n && (await store()).queue.length === 0, "usage counts off: nothing is queued or sent");
+  await s.evaluate("document.getElementById('usage-on').click(), 1", { userGesture: true });
+  await sleep(500);
+  const on = await store();
+  must(on.on === true && on.iid && on.iid !== iid1, "usage counts on again: a new install id");
+  await s.evaluate("document.getElementById('usage').scrollIntoView({ block: 'center' }), 1");
+  await sleep(300);
+  const pr = JSON.parse(await s.evaluate("(() => { const r = document.querySelector('section.privacy').getBoundingClientRect(); return JSON.stringify({ x: r.x, y: r.y + scrollY, width: r.width, height: r.height }); })()"));
+  const tw = await s.send("Page.captureScreenshot", { format: "png", clip: { x: pr.x - 8, y: pr.y - 8, width: pr.width + 16, height: pr.height + 16, scale: 2 }, captureBeyondViewport: true });
+  await writeFile(join(root, "docs/usage-toggle-welcome.png"), Buffer.from(tw.data, "base64"));
+  console.log("✓ the welcome page's switch → docs/usage-toggle-welcome.png");
+
+  // The panel's settings popover, opened as a page next to this tab.
+  const wTabId = await s.evaluate("chrome.tabs.getCurrent().then((t) => t.id)");
+  const pt = await (await import("./cdp.mjs")).newTab(PORT, `chrome-extension://${id}/src/panel/panel.html?tab=${wTabId}`);
+  const ps = await session(pt.webSocketDebuggerUrl);
+  await ps.send("Emulation.setDeviceMetricsOverride", { width: 380, height: 640, deviceScaleFactor: 2, mobile: false });
+  await waitFor(ps, "document.readyState === 'complete' && document.fonts.status === 'loaded' && document.body.dataset.state !== 'loading'", 15000);
+  await ps.evaluate("document.getElementById('settings').click(), 1", { userGesture: true });
+  await sleep(400);
+  const pop = JSON.parse(await ps.evaluate("JSON.stringify({ open: document.getElementById('settings-pop').matches(':popover-open'), on: document.getElementById('usage-on').checked, text: document.getElementById('settings-pop').innerText })"));
+  must(pop.open && pop.on && /never which sites you scan/.test(pop.text), "the panel's Settings button opens the same switch, on");
+  const ppng = await ps.send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width: 380, height: 300, scale: 1 } });
+  await writeFile(join(root, "docs/usage-toggle-panel.png"), Buffer.from(ppng.data, "base64"));
+  console.log("✓ the panel's switch → docs/usage-toggle-panel.png");
+  await ps.evaluate("document.getElementById('usage-on').click(), 1", { userGesture: true });
+  await sleep(400);
+  must(!(await s.evaluate("document.getElementById('usage-on').checked")) && (await store()).on === false, "switching it off in the panel turns it off on the welcome page too");
+  await ps.evaluate("document.getElementById('usage-on').click(), 1", { userGesture: true });
+  await sleep(300);
+  ps.close();
+  await (await import("./cdp.mjs")).closeTab(PORT, pt.id);
+  await s.send("Page.bringToFront");
+
   // The demo mid-step (default step 2: Chrome's prompt open and the cursor on Allow).
   await s.evaluate("window.scrollTo(0, 0), window.__demo.go(" + (STEP - 1) + "), 1");
   await sleep(Number(process.env.DEMO_WAIT || 2600));
@@ -126,6 +193,7 @@ try {
   console.error("✗", e.message);
 } finally {
   chrome.kill();
+  usageSrv.close();
   await sleep(300);
   await rm(profile, { recursive: true, force: true }).catch(() => {});
 }

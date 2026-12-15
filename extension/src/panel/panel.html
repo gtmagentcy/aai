@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AAI Lens</title>
     <link rel="stylesheet" href="panel.css" />
+    <link rel="stylesheet" href="usage.css" />
   </head>
   <body data-state="loading">
     <header class="bar">
@@ -13,6 +14,9 @@
         <strong>AAI Lens</strong>
         <span class="host" id="host">…</span>
       </div>
+      <button class="icon-btn" id="settings" type="button" popovertarget="settings-pop" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 4.5h6M12 4.5h1.5M2.5 11.5H4M7.5 11.5h6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /><circle cx="10.2" cy="4.5" r="1.7" fill="none" stroke="currentColor" stroke-width="1.4" /><circle cx="5.8" cy="11.5" r="1.7" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>
+      </button>
       <button class="icon-btn" id="welcome" type="button" title="Welcome: how to use AAI Lens" aria-label="Welcome: how to use AAI Lens">
         <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.4" /><path d="M6.3 6.2a1.8 1.8 0 0 1 3.5.5c0 1.2-1.8 1.5-1.8 2.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /><circle cx="8" cy="11.4" r=".85" fill="currentColor" /></svg>
       </button>
@@ -59,8 +63,16 @@
       <button class="btn ghost" id="open-connect" type="button" aria-haspopup="dialog">Connect<span class="opt">optional</span></button>
     </footer>
 
+    <div id="settings-pop" class="settings-pop" popover aria-labelledby="settings-title">
+      <p class="settings-h" id="settings-title">Settings</p>
+      <label class="usage-toggle">
+        <input type="checkbox" id="usage-on" role="switch" checked />
+        <span class="usage-t"><b>Anonymous usage counts</b>Lens counts how its features are used: never which sites you scan. Turn it off any time. <a href="https://gtmagentcy.com/aai-lens/privacy/#usage-counts" target="_blank" rel="noopener">What's counted ↗</a></span>
+      </label>
+    </div>
     <dialog id="connect" aria-labelledby="connect-title"></dialog>
     <div class="toast" id="toast" role="status" hidden></div>
     <script type="module" src="panel.js"></script>
+    <script type="module" src="usage-panel.js"></script>
   </body>
 </html>

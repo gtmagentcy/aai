@@ -3,8 +3,19 @@
  * "How to use" button. Static apart from the shortcut label and the version.
  * It requests no permission: "Open stripe.com" is a plain link, and the panel
  * asks for site access only when the person clicks the toolbar icon there.
+ * It holds the anonymous usage-counts switch (default on).
  */
 import { BRAND } from "../brand.js";
+import { track, holdOpen, bindToggle } from "../lib/usage.js";
+
+// Anonymous usage counts (src/lib/usage.js): the page was seen, which buttons were used. No sites.
+holdOpen("welcome");
+track("welcome_view");
+bindToggle(document.getElementById("usage-on"));
+document.addEventListener("click", (e) => {
+  const cta = e.target instanceof Element && e.target.closest("[data-cta]");
+  if (cta) track("welcome_cta", { which: cta.dataset.cta });
+}, true);
 
 /** The shortcut as this OS shows it: ⌥⇧L on a Mac, Alt+Shift+L elsewhere. */
 function isMac() {

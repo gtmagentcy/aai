@@ -3,14 +3,42 @@
  *
  * Nothing leaves the browser except requests to the site being scanned (its
  * page, robots.txt, llms.txt, agents.md, sitemap, OpenAPI and MCP locations, and
- * up to five of its own pages that look like the core flow). Every request is
- * made with `credentials: "omit"`, and only to a site the person has allowed
- * (optional host permissions, asked one site at a time).
+ * up to five of its own pages that look like the core flow), and, unless the
+ * person turns it off, anonymous usage counts with no site in them
+ * (src/lib/usage.js). Every request is made with `credentials: "omit"`, and only
+ * to a site the person has allowed (optional host permissions, asked one site
+ * at a time).
  */
 import { BRAND } from "./brand.js";
 import { collectPage } from "./collect.js";
 import { analyze, analyzePage } from "./lib/scan.js";
 import { siteAccess } from "./lib/site-access.js";
+import { createUsage, scanSummary, errorKind } from "./lib/usage.js";
+
+/* ---------------------------------------------------------------- usage counts (src/lib/usage.js) */
+const usage = createUsage({
+  storage: chrome.storage.local,
+  fetch: (...a) => globalThis.fetch(...a),
+  version: chrome.runtime.getManifest().version,
+  store: !!chrome.runtime.getManifest().update_url, // only a Web Store install sends to the collector
+});
+const count = (ev, props) => { usage.track(ev, props).catch(() => {}); };
+// The short "why did you remove it?" page. It carries the version, nothing else.
+chrome.runtime.setUninstallURL?.(`https://gtmagentcy.com/aai-lens/uninstalled/?v=${chrome.runtime.getManifest().version}`)?.catch?.(() => {});
+chrome.runtime.onStartup?.addListener(() => usage.flush().catch(() => {}));
+// The panel and the welcome page report their events here, so one queue has one writer.
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type === "usage") count(msg.ev, msg.props);
+  else if (msg?.type === "usage-set") usage.setEnabled(!!msg.on).catch(() => {});
+  else if (msg?.type === "usage-flush") usage.flush().catch(() => {});
+});
+// A page holding this port open closed (the panel, the welcome page): send what is queued.
+chrome.runtime.onConnect.addListener((port) => {
+  if (!port.name.startsWith("aai-lens-usage:")) return;
+  port.onDisconnect.addListener(() => usage.flush().catch(() => {}));
+});
+// A grant from the icon's prompt, the panel's Allow button or chrome://extensions. Never which site.
+chrome.permissions.onAdded.addListener((p) => { if (p?.origins?.length) count("access", { result: "granted" }); });
 
 const UA_RULE_ID = 7314;
 const cache = new Map(); // tabId -> last report for that tab's URL
@@ -25,6 +53,8 @@ const cache = new Map(); // tabId -> last report for that tab's URL
 chrome.runtime.onInstalled.addListener((details) => {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
   // First install only (not updates): a tab with how to pin, open and use Lens.
+  if (details?.reason === "install") count("install");
+  else if (details?.reason === "update" && details.previousVersion !== chrome.runtime.getManifest().version) count("update", { from: details.previousVersion });
   if (details?.reason === "install") {
     chrome.tabs.create({ url: chrome.runtime.getURL("src/welcome/welcome.html") }).catch(() => {});
   }
@@ -34,6 +64,7 @@ chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() =>
 chrome.action.onClicked.addListener((tab) => {
   // Both calls run inside the click's gesture, before anything is awaited.
   chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+  count("panel_open", { via: "action" });
   const site = tab.url ? siteAccess(tab.url) : null;
   if (!site) return note({ tabId: tab.id, state: "clicked" });
   note({ tabId: tab.id, domain: site.domain, state: "asking" });
@@ -60,17 +91,26 @@ chrome.runtime.onConnect.addListener((port) => {
       try { port.postMessage({ ...m, seq: msg.seq }); } catch { /* panel closed mid-scan */ }
     };
     if (msg.type !== "scan") return;
+    const t0 = Date.now();
+    // Counts only: the mode, bands and buckets, never the URL or the site (src/lib/usage.js).
+    const done = (report, cached = false) => count("scan_done", scanSummary(report, { mode: msg.mode, ms: Date.now() - t0, cached }));
     try {
       const tab = await getTab(msg.tabId);
-      if (!tab) return send({ type: "error", message: "No active tab." });
-      if (msg.mode === "page") return send({ type: "done", report: await runPageOnly(tab, (label) => send({ type: "progress", label })) });
+      if (!tab) { count("scan_error", { kind: "no_tab" }); return send({ type: "error", message: "No active tab." }); }
+      if (msg.mode === "page") {
+        const report = await runPageOnly(tab, (label) => send({ type: "progress", label }));
+        send({ type: "done", report });
+        return done(report);
+      }
       const hit = cache.get(tab.id);
-      if (!msg.force && hit && hit.url === tab.url) return send({ type: "done", report: hit.report, cached: true });
+      if (!msg.force && hit && hit.url === tab.url) { send({ type: "done", report: hit.report, cached: true }); return done(hit.report, true); }
       const report = await runScan(tab, (label) => send({ type: "progress", label }));
       cache.set(tab.id, { url: tab.url, report });
       send({ type: "done", report });
+      done(report);
     } catch (e) {
       send({ type: "error", message: String(e?.message || e) });
+      count("scan_error", { kind: errorKind(e?.message || e) });
     }
   });
 });
