@@ -27,6 +27,20 @@ const shipped = process.env.ROOT || here;
 const root = await pregrantedCopy(shipped);
 console.log(`Test flag: QA runs on a pre-granted copy of ${shipped} (${root}); Chrome's permission prompt can't be clicked over CDP.`);
 const PORT = 9446;
+
+/**
+ * Since 0.4.2 an install opens the welcome page in a new tab. Wait for it and
+ * close it, so it can't take the active tab from the page under test.
+ */
+async function closeWelcome(port, id) {
+  const url = `chrome-extension://${id}/src/welcome/welcome.html`;
+  for (let i = 0; i < 40; i++) {
+    const t = (await targets(port)).find((x) => x.type === "page" && x.url === url);
+    if (t) { await closeTab(port, t.id); await sleep(200); return true; }
+    await sleep(250);
+  }
+  return false;
+}
 const out = join(here, ".test-out");
 await mkdir(join(here, "docs/qa"), { recursive: true });
 await mkdir(out, { recursive: true });
@@ -96,6 +110,7 @@ try {
   const version = await waitForCdp(PORT);
   const browser = await session(version.webSocketDebuggerUrl);
   const { id } = await browser.send("Extensions.loadUnpacked", { path: root });
+  await closeWelcome(PORT, id);
   let worker;
   for (let i = 0; i < 40 && !worker; i++) { worker = (await targets(PORT)).find((t) => t.type === "service_worker" && t.url.startsWith(`chrome-extension://${id}/`)); if (!worker) await sleep(250); }
   rec("service worker starts", !!worker, worker?.url);

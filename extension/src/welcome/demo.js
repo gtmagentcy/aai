@@ -20,6 +20,7 @@ async function init() {
   let d = null;
   try { d = await (await fetch("demo/demo.json")).json(); } catch { /* captions fall back to text without numbers */ }
 
+  const STEPS_N = 10;
   const s = d?.scan;
   const host = d?.host || "gtmagentcy.com";
   const where = d ? `${host}${d.path}` : "gtmagentcy.com/aai/";
@@ -27,13 +28,16 @@ async function init() {
     $("demo-url").textContent = where;
     $("demo-prompt-host").textContent = host;
     if (d.title) $("demo-tab-title").textContent = d.title;
-    $("demo-sub").textContent = `Seven steps on ${where}, captured from a real scan with AAI Lens ${s.version} on ${d.captured}.`;
+    $("demo-sub").textContent = `Pin it, open it, scan ${where}: ${STEPS_N} steps, captured from a real scan with AAI Lens ${s.version} on ${d.captured}.`;
     $("demo-fix").replaceChildren(...d.fixHead.map((l) => Object.assign(document.createElement("span"), { textContent: l })));
   }
   const biggest = s && /Biggest win: (.+?)\.?$/.exec(s.verdict)?.[1];
 
   const STEPS = [
-    { title: "Open AAI Lens", text: `On ${where}, click the AAI Lens icon or press ${key}. The panel opens on “${s?.waitingTitle || "Waiting for your OK"}”.`, ms: 5200, run: step1 },
+    { title: "Pin: open the Extensions menu", text: `First, pin AAI Lens. On ${where} its icon isn't in the toolbar yet: click the Extensions button, the puzzle piece.`, ms: 4200, run: pin1 },
+    { title: "Pin: click the pin", text: "Chrome's Extensions menu opens. Click the pin next to AAI Lens.", ms: 4200, run: pin2 },
+    { title: "Pin: it's in your toolbar", text: "Now it stays in your toolbar.", ms: 3600, run: pin3 },
+    { title: "Open AAI Lens", text: `Click the AAI Lens icon (or press ${key}). The panel opens on “${s?.waitingTitle || "Waiting for your OK"}”.`, ms: 5200, run: step1 },
     { title: "Allow this one site", text: `Chrome asks for access to this one site, ${host}. Click Allow. Lens asks only for the site you are on, once.`, ms: 5000, run: step2 },
     { title: "The scan runs", text: s ? `The scan runs and the rings fill: SEO ${s.seo}/100 for this page, AAI ${s.aai}/${s.of} ${s.band} for the site.` : "The scan runs and the rings fill: the SEO score and the AAI score.", ms: 5600, run: step3 },
     { title: "The verdict", text: biggest ? `The Overview verdict names the biggest fix in one line: ${biggest}.` : "The Overview verdict names the biggest fix in one line.", ms: 5200, run: step4 },
@@ -89,7 +93,12 @@ async function init() {
   const rest = () => { const b = box(stage.querySelector(".page")); return { x: b.x + b.w * 0.4, y: b.y + b.h * 0.55 }; };
 
   /** Every step starts from a known state, so a jump lands correctly. */
-  function base({ open = true, f = "p1-waiting" } = {}) {
+  function base({ open = true, f = "p1-waiting", pinned = true, menu = false, pin = pinned } = {}) {
+    stage.classList.toggle("pinned", pinned);
+    stage.classList.remove("pop");
+    show("demo-menu", menu);
+    $("demo-puzzle").classList.toggle("on", menu);
+    $("demo-pin").classList.toggle("on", pin);
     side.classList.toggle("open", open);
     frame(f);
     show("demo-prompt", false);
@@ -98,10 +107,44 @@ async function init() {
   }
 
   /* ------------------------------------------------------------ the steps */
+  async function pin1(t) {
+    base({ open: false, pinned: false });
+    move(rest());
+    await wait(700, t);
+    move(point(box($("demo-puzzle"))));
+    await wait(900, t);
+    await click(t);
+    show("demo-menu", true);
+    $("demo-puzzle").classList.add("on");
+  }
+  async function pin2(t) {
+    base({ open: false, pinned: false, menu: true });
+    move(point(box($("demo-puzzle"))));
+    await wait(500, t);
+    const pin = box($("demo-pin"));
+    move(point(pin));
+    highlight(box(stage.querySelector(".xmenu-row")), 2);
+    await wait(1000, t);
+    await click(t);
+    $("demo-pin").classList.add("on");
+    await wait(250, t);
+    move(point(pin, 1.4, 1.6));
+  }
+  async function pin3(t) {
+    base({ open: false, pinned: false, menu: true, pin: true });
+    move(point(box($("demo-pin"))));
+    await wait(600, t);
+    show("demo-menu", false);
+    $("demo-puzzle").classList.remove("on");
+    stage.classList.add("pinned", "pop");
+    await wait(350, t);
+    highlight(box($("demo-icon")), 5);
+    move(rest());
+  }
   async function step1(t) {
     base({ open: false });
     move(rest());
-    await wait(700, t);
+    await wait(500, t);
     move(point(box($("demo-icon"))));
     await wait(900, t);
     await click(t);
