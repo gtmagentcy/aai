@@ -1,16 +1,18 @@
 {
   "name": "aai-lens",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "type": "module",
   "description": "Chrome extension: a page's SEO meta and its AAI (Agent Application Interface) score in one click.",
   "scripts": {
     "icons": "node scripts/icons.mjs",
-    "test": "node scripts/agent-run.test.mjs && node scripts/site-access.test.mjs && node scripts/test.mjs",
-    "test:unit": "node scripts/agent-run.test.mjs && node scripts/site-access.test.mjs",
+    "test": "node scripts/agent-run.test.mjs && node scripts/site-access.test.mjs && node scripts/usage.test.mjs && node scripts/test.mjs",
+    "test:unit": "node scripts/agent-run.test.mjs && node scripts/site-access.test.mjs && node scripts/usage.test.mjs",
     "qa": "node scripts/qa.mjs",
     "package": "node scripts/package.mjs",
     "load-check": "node scripts/load-check.mjs",
+    "welcome": "node scripts/welcome-shot.mjs",
+    "demo": "node scripts/demo-capture.mjs",
     "open": "sh scripts/open.sh"
   }
 }

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome to AAI Lens</title>
+    <link rel="icon" href="../../icons/icon32.png" />
+    <link rel="stylesheet" href="welcome.css" />
+  </head>
+  <body>
+    <div class="pin-hint" aria-hidden="true">
+      <span class="pin-hint-label">Pin AAI Lens up here</span>
+      <svg class="pin-hint-arrow" viewBox="0 0 120 90" width="120" height="90">
+        <path d="M8 82 C 40 78, 92 66, 106 14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 7" />
+        <path d="M94 22 L106 8 L114 26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </div>
+
+    <header class="top">
+      <div class="wrap top-in">
+        <img class="logo" src="../../icons/icon48.png" alt="" width="36" height="36" />
+        <div>
+          <p class="eyebrow">Installed<span class="ver" id="ver"></span></p>
+          <h1>AAI Lens is ready</h1>
+          <p class="lede">One click on any site shows its SEO meta and its AAI score: can an AI agent find it, act on it and follow its rules. Here is how to use it.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="demo card" id="demo" aria-labelledby="demo-title">
+        <div class="demo-head">
+          <div>
+            <h2 id="demo-title">Watch it check a real site</h2>
+            <p class="fine" id="demo-sub">Pin it, open it, scan gtmagentcy.com/aai/: ten steps, captured from this version of AAI Lens.</p>
+          </div>
+        </div>
+
+        <div class="stage" id="stage" aria-hidden="true">
+          <div class="win">
+            <div class="win-tabs">
+              <span class="win-dots"><i></i><i></i><i></i></span>
+              <span class="win-tab"><i class="win-fav"></i><span id="demo-tab-title">gtmagentcy.com</span></span>
+            </div>
+            <div class="win-bar">
+              <span class="win-nav">
+                <svg viewBox="0 0 16 16" width="14" height="14"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 16 16" width="14" height="14"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg viewBox="0 0 16 16" width="14" height="14"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 1.5V5H10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="win-omni">
+                <svg viewBox="0 0 16 16" width="12" height="12"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+                <span id="demo-url">gtmagentcy.com/aai/</span>
+              </span>
+              <span class="win-ext">
+                <img class="win-lens" id="demo-icon" src="../../icons/icon32.png" alt="" width="18" height="18" />
+                <span class="win-puzzle" id="demo-puzzle"><svg viewBox="0 0 16 16" width="15" height="15"><path d="M6 2.5a1.5 1.5 0 0 1 3 0V4h2.5a.5.5 0 0 1 .5.5V7h-1.5a1.5 1.5 0 0 0 0 3H12v2.5a.5.5 0 0 1-.5.5H9v-1.5a1.5 1.5 0 0 0-3 0V13H3.5a.5.5 0 0 1-.5-.5V10h1.5a1.5 1.5 0 0 0 0-3H3V4.5a.5.5 0 0 1 .5-.5H6z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></span>
+                <span class="win-me"></span>
+              </span>
+            </div>
+            <div class="win-body">
+              <img class="page" src="demo/page.webp" alt="" />
+              <div class="side" id="demo-side">
+                <img class="frame" data-f="p1-waiting" src="demo/p1-waiting.webp" alt="" />
+                <img class="frame" data-f="p2-scanning" src="demo/p2-scanning.webp" alt="" />
+                <img class="frame" data-f="p3-rings" src="demo/p3-rings.webp" alt="" />
+                <img class="frame" data-f="p3-overview" src="demo/p3-overview.webp" alt="" />
+                <img class="frame" data-f="p5-aai" src="demo/p5-aai.webp" alt="" />
+                <img class="frame" data-f="p6-run" src="demo/p6-run.webp" alt="" />
+                <img class="frame" data-f="p6-run-end" src="demo/p6-run-end.webp" alt="" />
+                <img class="frame" data-f="p7-copied" src="demo/p7-copied.webp" alt="" />
+              </div>
+              <div class="prompt" id="demo-prompt">
+                <p class="prompt-t">AAI Lens requests additional permissions</p>
+                <p class="prompt-b">It can: Read and change your data on all <span id="demo-prompt-host">gtmagentcy.com</span> sites</p>
+                <div class="prompt-a"><span class="prompt-btn">Deny</span><span class="prompt-btn primary" id="demo-allow">Allow</span></div>
+              </div>
+              <div class="agent" id="demo-agent">
+                <div class="agent-bar"><span class="win-dots"><i></i><i></i><i></i></span>Your coding agent</div>
+                <div class="agent-log"><span class="agent-you">&gt; Make these changes:</span><span id="demo-fix"></span></div>
+              </div>
+            </div>
+            <div class="xmenu" id="demo-menu">
+              <div class="xmenu-h"><span>Extensions</span><svg viewBox="0 0 16 16" width="14" height="14"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+              <p class="xmenu-sec">No access needed</p>
+              <p class="xmenu-note">These extensions don't need to see and change information on this site.</p>
+              <div class="xmenu-row">
+                <img src="../../icons/icon32.png" alt="" width="20" height="20" />
+                <span class="xmenu-name">AAI Lens</span>
+                <span class="xmenu-pin" id="demo-pin"><svg class="pin-o" viewBox="0 0 16 16" width="15" height="15"><path d="M10 2l4 4-2 .5-2.5 2.5.5 3-1 1L6.5 10 3 13.5M6.5 10 3 6.5l1-1 3 .5L9.5 3.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg><svg class="pin-f" viewBox="0 0 16 16" width="15" height="15"><path d="M10 2l4 4-2 .5-2.5 2.5.5 3-1 1L3 6.5l1-1 3 .5L9.5 3.5z" fill="currentColor"/><path d="M6.5 10 3 13.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+                <span class="xmenu-more"><svg viewBox="0 0 16 16" width="14" height="14"><circle cx="8" cy="3.5" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="12.5" r="1.2" fill="currentColor"/></svg></span>
+              </div>
+              <div class="xmenu-foot"><svg viewBox="0 0 16 16" width="14" height="14"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Manage extensions</div>
+            </div>
+            <div class="hl" id="demo-hl"></div>
+            <div class="cursor" id="demo-cursor"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 3l14 8.5-6.2 1.3L9.6 19z" fill="#08090a" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+
+        <div class="demo-foot">
+          <div class="demo-cap" aria-live="polite">
+            <span class="demo-count" id="demo-count">Step 1 of 7</span>
+            <p id="demo-text">Open AAI Lens on gtmagentcy.com/aai/.</p>
+            <div class="demo-bar"><i id="demo-progress"></i></div>
+          </div>
+          <div class="demo-ctl" role="group" aria-label="Demo controls">
+            <button class="ctl" id="demo-prev" type="button" aria-label="Previous step"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button class="ctl play" id="demo-play" type="button" aria-label="Play"><svg class="i-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3l8 5-8 5z" fill="currentColor"/></svg><svg class="i-pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3v10M11 3v10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><svg class="i-replay" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 1.5V5H6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="demo-play-label">Play</span></button>
+            <button class="ctl" id="demo-next" type="button" aria-label="Next step"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <span class="dots" id="demo-dots"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="start" aria-label="Get started">
+        <article class="card step">
+          <span class="num">1</span>
+          <h2>Pin AAI Lens</h2>
+          <p>Click the Extensions button <span class="kbd-icon" aria-label="puzzle piece"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M6 2.5a1.5 1.5 0 0 1 3 0V4h2.5a.5.5 0 0 1 .5.5V7h-1.5a1.5 1.5 0 0 0 0 3H12v2.5a.5.5 0 0 1-.5.5H9v-1.5a1.5 1.5 0 0 0-3 0V13H3.5a.5.5 0 0 1-.5-.5V10h1.5a1.5 1.5 0 0 0 0-3H3V4.5a.5.5 0 0 1 .5-.5H6z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></span> (the puzzle piece) in Chrome's toolbar. In the Extensions menu, click the pin <span class="kbd-icon" aria-label="pin"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M10 2l4 4-2 .5-2.5 2.5.5 3-1 1L6.5 10 3 13.5M6.5 10 3 6.5l1-1 3 .5L9.5 3.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg></span> next to AAI Lens. Now it stays in your toolbar.</p>
+        </article>
+
+        <article class="card step">
+          <span class="num">2</span>
+          <h2>Open it on any site</h2>
+          <p>Go to a website, then click the AAI Lens icon or press <kbd class="shortcut" id="shortcut">Alt+Shift+L</kbd>. The side panel opens and scans the page.</p>
+          <p class="fine">Change the shortcut in <button class="linkish" id="open-shortcuts" type="button">chrome://extensions/shortcuts</button>.</p>
+        </article>
+
+        <article class="card step">
+          <span class="num">3</span>
+          <h2>Say yes to that one site</h2>
+          <p>The first time you open Lens on a site, Chrome asks whether it may read that site. Lens only asks for the site you're on, and Chrome remembers your answer.</p>
+          <p class="fine">Rather not? <b>Scan this page only</b> works without it: the SEO score from the page, with no request to the site. The AAI score needs the site's public files, so it waits for your OK.</p>
+        </article>
+      </section>
+
+      <section class="try card" aria-label="Try it now">
+        <div>
+          <h2>Try it now</h2>
+          <p>Open stripe.com in a new tab, <b>then click the AAI Lens icon</b>.</p>
+        </div>
+        <a class="btn accent" id="try" data-cta="try_stripe" href="https://stripe.com/" target="_blank" rel="noopener">Open stripe.com
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </section>
+
+      <section class="tour" aria-labelledby="tour-title">
+        <h2 class="section-title" id="tour-title">What's in the panel</h2>
+        <div class="grid">
+          <article class="card feat">
+            <div class="shot"><img src="shots/overview.jpg" alt="The Overview tab: a verdict, the SEO score out of 100, the AAI score out of 75 and the five dimensions" width="316" height="716" /></div>
+            <h3>Overview</h3>
+            <p>A one-line verdict that names the biggest fix, the page's SEO score out of 100 and the site's AAI score out of 75. Click a score or a dimension to go deeper.</p>
+          </article>
+
+          <article class="card feat">
+            <div class="shot"><img src="shots/seo.jpg" alt="The SEO tab: title, description, canonical, robots and more, each with its check" width="316" height="716" /></div>
+            <h3>SEO</h3>
+            <p>The page's meta in one place: title and description, canonical, robots, headings, images, links, social cards and JSON-LD schema, each with what to fix.</p>
+          </article>
+
+          <article class="card feat">
+            <div class="shot"><img src="shots/aai.jpg" alt="The AAI tab: the score out of 75 and the five dimensions, each with its checks" width="316" height="716" /></div>
+            <h3>AAI</h3>
+            <p>Five dimensions: Discover, Act, Value before the gate, Boundaries and Trust. The score covers the 75 public points; Value is shown as "needs a walk-through", because it takes a look at the product. Each check says why it matters and how to fix it.</p>
+          </article>
+
+          <article class="card feat">
+            <div class="shot"><img src="shots/agent-run.jpg" alt="The Agent run tab: an assistant reading the site step by step and ending with a verdict" width="316" height="716" /></div>
+            <h3>Agent run</h3>
+            <p>Watch an AI agent try the site for a customer, step by step, then the outcome. It is a replay built from the real scan; no AI model is called. Press Replay to watch it again.</p>
+          </article>
+
+          <article class="card feat">
+            <div class="shot shot-short"><img src="shots/copy.jpg" alt="The panel footer with the Copy fix list and Connect buttons" width="316" height="122" /></div>
+            <h3>Copy fix list</h3>
+            <p>Copies every open fix, biggest first, as a markdown work order. Paste it into your coding agent (Claude Code, Cursor, Codex) and let it make the changes.</p>
+            <h3 class="also">Scan again</h3>
+            <p>The <span class="kbd-icon" aria-label="refresh icon"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 1.5V5H10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span> button at the top of the panel runs a fresh scan after you ship a change. The panel follows the tab you're on, and its <b>?</b> button brings back this page.</p>
+          </article>
+
+          <article class="card feat">
+            <div class="shot"><img src="shots/connect.jpg" alt="The Connect dialog: the AAI dashboard address and the hosted MCP server command" width="316" height="716" /></div>
+            <h3>Connect <span class="opt">optional</span></h3>
+            <p>Lens works on its own. To go further:</p>
+            <ul>
+              <li>The CLI runs the same checks from a terminal: <code>npx @gtmagentcy/aai</code></li>
+              <li>The hosted MCP server scores sites and drafts the files inside Claude, ChatGPT or Cursor.</li>
+              <li>The <a href="https://gtmagentcy.com/aai/docs/" target="_blank" rel="noopener">docs</a> cover the score and every fix.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="cta" aria-label="Go further">
+        <article class="card cta-card">
+          <p class="eyebrow">Done for you</p>
+          <h2>Want it done for you?</h2>
+          <p>GTMagentcy makes B2B sites ready for AI agents: the audit, the build, and the fixes.</p>
+          <div class="cta-a">
+            <a class="btn accent" data-cta="agency" href="https://gtmagentcy.com/aai/?utm_source=aai-lens&amp;utm_medium=extension&amp;utm_campaign=welcome" target="_blank" rel="noopener">Talk to GTMagentcy</a>
+            <a class="cta-link" data-cta="book" href="https://calendar.app.google/7zY1nTEAh1uwyrjU6" target="_blank" rel="noopener">Book a call</a>
+          </div>
+        </article>
+        <article class="card cta-card">
+          <p class="eyebrow">Open source</p>
+          <h2>AAI is open source</h2>
+          <p>Run the same checks in your terminal, add the MCP server to your agent, or contribute.</p>
+          <div class="cmd"><code id="cmd">npx @gtmagentcy/aai yoursite.com</code><button class="btn small" id="copy-cmd" data-cta="copy_cmd" type="button">Copy</button></div>
+          <div class="cta-a">
+            <a class="btn" data-cta="github" href="https://github.com/gtmagentcy/aai" target="_blank" rel="noopener">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m8 1.8 1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+              Star on GitHub</a>
+            <a class="btn" data-cta="docs" href="https://gtmagentcy.com/aai/docs/?utm_source=aai-lens&amp;utm_medium=extension&amp;utm_campaign=welcome" target="_blank" rel="noopener">Docs</a>
+          </div>
+        </article>
+      </section>
+
+      <section class="privacy card" aria-label="Privacy">
+        <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M8 1.5 3 3.5v4c0 3 2.2 5.6 5 7 2.8-1.4 5-4 5-7v-4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m5.8 8 1.6 1.6L10.4 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="privacy-t">
+          <p>Nothing leaves your browser except requests to the site you scan, made without your cookies, plus anonymous usage counts (no sites), which you can turn off. No account. <a href="https://gtmagentcy.com/aai-lens/privacy/" target="_blank" rel="noopener">Privacy policy</a></p>
+          <label class="usage-toggle" id="usage">
+            <input type="checkbox" id="usage-on" role="switch" checked />
+            <span class="usage-t"><b>Anonymous usage counts</b>Lens counts how its features are used: never which sites you scan. Turn it off any time. <a href="https://gtmagentcy.com/aai-lens/privacy/#usage-counts" target="_blank" rel="noopener">What's counted</a></span>
+          </label>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-in">
+        <span>AAI Lens<span id="foot-ver"></span></span>
+        <nav aria-label="Links">
+          <a href="https://gtmagentcy.com/aai/docs/" target="_blank" rel="noopener">Docs</a>
+          <a href="https://github.com/gtmagentcy/aai" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://gtmagentcy.com/aai-lens/privacy/" target="_blank" rel="noopener">Privacy</a>
+        </nav>
+      </div>
+    </footer>
+    <script type="module" src="welcome.js"></script>
+    <script type="module" src="demo.js"></script>
+  </body>
+</html>

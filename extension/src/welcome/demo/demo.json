@@ -1,0 +1,120 @@
+{
+  "captured": "2026-12-15",
+  "note": "Written by scripts/demo-capture.mjs from a real scan. Do not edit by hand.",
+  "panel": {
+    "width": 360,
+    "height": 624
+  },
+  "page": {
+    "width": 1280,
+    "height": 930
+  },
+  "host": "gtmagentcy.com",
+  "path": "/aai/",
+  "title": "AAI, the Agent Application Interface: UI for people, API for developers, AAI for agents — GTMagentcy",
+  "scan": {
+    "url": "https://gtmagentcy.com/aai/",
+    "scannedAt": "2026-12-15T13:31:00.721Z",
+    "version": "0.4.2",
+    "seo": 89,
+    "aai": 66,
+    "of": 75,
+    "band": "Readable",
+    "verdict": "Search basics are solid; agents can read it, but can't finish the core job without a screen. Biggest win: a form an agent can submit (+9 AAI).",
+    "dims": [
+      {
+        "id": "Discover",
+        "got": 20,
+        "of": 20,
+        "untested": false
+      },
+      {
+        "id": "Act",
+        "got": 21,
+        "of": 30,
+        "untested": false
+      },
+      {
+        "id": "Value before the gate",
+        "got": 0,
+        "of": 0,
+        "untested": true
+      },
+      {
+        "id": "Boundaries",
+        "got": 15,
+        "of": 15,
+        "untested": false
+      },
+      {
+        "id": "Trust",
+        "got": 10,
+        "of": 10,
+        "untested": false
+      }
+    ],
+    "waitingTitle": "Waiting for your OK",
+    "valueLine": "Needs a walk-through · signs found ✓",
+    "runResult": "Recommended and set up",
+    "toast": "Fix list copied. Paste it into your coding agent."
+  },
+  "fixHead": [
+    "# Fix list: gtmagentcy.com/aai/",
+    "Scanned https://gtmagentcy.com/aai/ on 2026-12-15 with AAI Lens 0.4.2. SEO 89/100 · AAI 66/75 public estimate (Readable).",
+    "You are working in this site's codebase. Make the changes below, in order. Do not invent facts about the product: where a file needs real content (what the product does, prices, contact details), leave a clearly marked TODO for the owner. Do not remove anything that already works.",
+    "## AAI: make the site usable by AI agents (1 open)",
+    "Spec: https://github.com/gtmagentcy/aai/blob/main/SPEC.md · Learn more: https://gtmagentcy.com/aai/",
+    "1. **A form an agent can submit** (Act, 9 points)",
+    "   - Found: No form with a real action target on 2 page(s) checked"
+  ],
+  "regions": {
+    "rings": {
+      "x": 0.0917,
+      "y": 0.548,
+      "w": 0.8167,
+      "h": 0.2676
+    },
+    "verdict": {
+      "x": 0.0917,
+      "y": 0.3788,
+      "w": 0.8167,
+      "h": 0.1435
+    },
+    "tabAai": {
+      "x": 0.4848,
+      "y": 0.1102,
+      "w": 0.1772,
+      "h": 0.0505
+    },
+    "tabRun": {
+      "x": 0.6786,
+      "y": 0.1102,
+      "w": 0.2714,
+      "h": 0.0505
+    },
+    "copy": {
+      "x": 0.0444,
+      "y": 0.9175,
+      "w": 0.4919,
+      "h": 0.0633
+    },
+    "value": {
+      "x": 0.0472,
+      "y": 0.8001,
+      "w": 0.9056,
+      "h": 0.1042
+    },
+    "result": {
+      "x": 0.0861,
+      "y": 0.7597,
+      "w": 0.8278,
+      "h": 0.1426
+    },
+    "toast": {
+      "x": 0.0444,
+      "y": 0.8289,
+      "w": 0.9111,
+      "h": 0.0589
+    }
+  }
+}
