@@ -2,6 +2,15 @@
 
 AAI Lens, the Chrome extension: what changed in each version. Scores and checks come from the AAI lint and are unchanged unless a line says so.
 
+## 0.4.2 (2026-12-15)
+
+A welcome page on first install. Scores, checks and permissions are unchanged.
+
+- **Welcome page** (`src/welcome/`). On a first install (`onInstalled` with `reason: "install"`, not on updates) the service worker opens a tab with how to pin Lens, open it (the icon or ⌥⇧L, shown as Alt+Shift+L off a Mac), what the one-site permission prompt is and what "Scan this page only" does without it, a tour of Overview, SEO, AAI, Agent run, Copy fix list and Connect with real screenshots, a "Try it now" link to stripe.com, and the privacy line. All local: no remote scripts or fonts, no analytics. The link to stripe.com is a plain link and asks for no permission.
+- **Panel.** A small "?" button in the header opens the welcome page again.
+- Tests: `scripts/welcome-shot.mjs` (`npm run welcome`) installs the extension, checks the install opens the welcome tab, that the page makes no network request and asks for no site, and screenshots it to `docs/welcome-1280.png`. `qa` tabs through the new header button.
+- **Permissions unchanged:** `activeTab`, `scripting`, `sidePanel`, `storage`, `declarativeNetRequestWithHostAccess`, and the same `optional_host_permissions`. Opening an extension page with `chrome.tabs.create` needs none.
+
 ## 0.4.1 (2026-12-14)
 
 Per-site access instead of access to every site, for a faster Chrome Web Store review (0.4.0 was flagged for "Broad Host Permissions").

@@ -22,8 +22,12 @@ const cache = new Map(); // tabId -> last report for that tab's URL
  * this one site, the first time only. Chrome remembers a grant and doesn't ask
  * again; `request` resolves at once for a site already allowed.
  */
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
+  // First install only (not updates): a tab with how to pin, open and use Lens.
+  if (details?.reason === "install") {
+    chrome.tabs.create({ url: chrome.runtime.getURL("src/welcome/welcome.html") }).catch(() => {});
+  }
 });
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
 

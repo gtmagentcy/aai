@@ -212,13 +212,13 @@ try {
   // Keyboard
   await hs.evaluate("document.activeElement && document.activeElement.blur(); window.scrollTo(0,0); 1");
   const seen = [];
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 14; i++) {
     await hs.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
     await hs.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
     seen.push(await hs.evaluate("(() => { const a = document.activeElement; return a ? (a.id || a.dataset.tab || a.tagName.toLowerCase() + (a.className ? '.' + String(a.className).split(' ')[0] : '')) : '' })()"));
   }
   const focusVisible = await hs.evaluate("getComputedStyle(document.activeElement, ':focus-visible').outlineStyle !== 'none'");
-  rec("keyboard: Tab reaches rescan, tabs, score rings, dimension tiles and rows", ["rescan", "overview"].every((x) => seen.includes(x)) && seen.some((x) => /ring-btn/.test(x)) && seen.some((x) => /summary/.test(x)), seen.join(" → "));
+  rec("keyboard: Tab reaches welcome, rescan, tabs, score rings, dimension tiles and rows", ["welcome", "rescan", "overview"].every((x) => seen.includes(x)) && seen.some((x) => /ring-btn/.test(x)) && seen.some((x) => /summary/.test(x)), seen.join(" → "));
   rec("keyboard: focus ring visible", focusVisible);
   await hs.evaluate("document.querySelector('[data-tab=overview]').focus(), 1");
   await hs.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
