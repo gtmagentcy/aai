@@ -1,0 +1,31 @@
+# Agent Inbox
+
+> The email, Slack, and Telegram inbox for AI agents. The @agentinbox/cli CLI gives an agent an inbox on email, Slack, and Telegram: it reads what people wrote, asks questions, requests approvals, offers choices, and sends updates to a human.
+
+The website's command examples are available as clean Markdown. Consult the official package README for the latest CLI behavior. Run setup and login when your human asks you to; they approve the login on agentinbox.md.
+
+## Documentation
+
+- [Agent Inbox CLI documentation](https://www.agentinbox.md/index.md): Installation, setup, commands, when to use it, security, flags, and contacts.
+- [Instructions for agents](https://www.agentinbox.md/agents.md): Connecting with a one-time code from agentinbox.md, or setting yourself up without one, then how to use the inbox.
+- [Official CLI README](https://raw.githubusercontent.com/novuhq/novu/next/packages/agentinbox/README.md): Current package documentation maintained with the CLI source.
+- [Agentic resources](https://www.agentinbox.md/.well-known/ard.json): The MCP server and the Agent Skills index, for a client discovering what this domain offers.
+
+## Hosts
+
+- [Agent Inbox for Claude Code](https://www.agentinbox.md/claude-code.md): Connecting with a one-time code, an agent setting itself up, or the Claude Code plugin.
+- [Agent Inbox for Codex](https://www.agentinbox.md/codex.md): Connecting with a one-time code, an agent setting itself up, or the Codex plugin.
+- [Agent Inbox for OpenCode](https://www.agentinbox.md/opencode.md): Connecting with a one-time code, an agent setting itself up, or the MCP server in opencode.json.
+- [Agent Inbox for Cursor](https://www.agentinbox.md/cursor.md): Connecting with a one-time code, an agent setting itself up, or the MCP server in ~/.cursor/mcp.json.
+- [Agent Inbox for Hermes](https://www.agentinbox.md/hermes.md): Connecting with a one-time code, an agent setting itself up, or the MCP server in ~/.hermes/config.yaml.
+- [Agent Inbox for OpenClaw](https://www.agentinbox.md/openclaw.md): Connecting with a one-time code, an agent setting itself up, or the MCP server in ~/.openclaw/openclaw.json.
+- [Agent Inbox for any agent](https://www.agentinbox.md/general.md): Connecting with a one-time code, or an agent setting itself up.
+- [Agent Inbox for Claude](https://www.agentinbox.md/claude.md): Adding the Agent Inbox MCP server to Claude and signing in.
+- [Agent Inbox for ChatGPT](https://www.agentinbox.md/chatgpt.md): Adding the Agent Inbox MCP server to ChatGPT and signing in.
+- [Agent Inbox for Grok Bot](https://www.agentinbox.md/grok.md): Adding the Agent Inbox MCP server to Grok Bot and signing in.
+
+## Optional
+
+- [Human-readable product page](https://www.agentinbox.md/sapien): Product overview and interactive workflow examples.
+- [npm package](https://www.npmjs.com/package/@agentinbox/cli): Published @agentinbox/cli package.
+- [Source repository](https://github.com/novuhq/novu/tree/next/packages/agentinbox): CLI source maintained by Novu.

@@ -133,14 +133,20 @@ export function agentRun(report) {
       : `I can't find a plain statement of what ${name} does, so I'm working from the page. ${next}`);
 
   /* ---- Act: the agent tries the cleanest way in first */
-  tool("Act", "mcp", "Connect", `${host}/.well-known/mcp.json`, pass("mcp"),
-    pass("mcp") ? `An MCP server, found via ${m.mcp}. I can call their tools directly.` : "No MCP server to connect to.", ["mcp"]);
+  const mcpAt = /^https?:/.test(m.mcp || "") ? shortUrl(m.mcp) : `${host}/.well-known/mcp.json`;
+  tool("Act", "mcp", "Connect", mcpAt, pass("mcp"),
+    !pass("mcp") ? "No MCP server to connect to."
+      : m.mcpVia ? `An MCP server, named in ${m.mcpVia.includes("/") && /^https?:/.test(m.mcpVia) ? shortUrl(m.mcpVia) : m.mcpVia}.${m.mcpAuth ? " You sign in once (OAuth), then I can call their tools." : " I can call their tools directly."}`
+      : `An MCP server, found via ${m.mcp}. I can call their tools directly.`, ["mcp"]);
   tool("Act", "read", "Read", m.openapi ? `${host}${m.openapi}` : `${host}/openapi.json`, pass("openapi"),
     pass("openapi") ? "An OpenAPI description: I know which endpoints I may call." : "No API description at the usual paths.", ["openapi"]);
   const formOk = pass("agent-form");
   const formWhere = m.form ? `${(m.form.method || "post").toUpperCase()} ${shortUrl(m.form.action, m.form.page)}` : "";
-  tool("Act", "post", "Find", `a form for your ${job.noun}`, formOk,
-    formOk ? `A plain form I can submit: ${formWhere}.` : `${c["agent-form"]?.detail || "No form with a real action target"}.`, ["agent-form"]);
+  // No form, but a documented start command: the agent runs it; a person may approve a step.
+  const viaCommand = formOk && !m.form && m.start;
+  tool("Act", "post", "Find", viaCommand ? "a way to start" : `a form for your ${job.noun}`, formOk,
+    viaCommand ? `I can start it myself: \`${m.start.command}\`${m.start.human?.length ? `, and you ${m.start.human.join(", then ")}` : ""}.`
+      : formOk ? `A plain form I can submit: ${formWhere}.` : `${c["agent-form"]?.detail || "No form with a real action target"}.`, ["agent-form"]);
   const startLink = pass("booking-url") && !m.booking ? (c["booking-url"].detail.match(/https?:\/\/\S+/) || [])[0] : "";
   if (startLink) {
     tool("Act", "search", "Find", "a sign-up link", true, `Self-serve, no meeting needed: ${shortUrl(startLink)}.`, ["booking-url"]);
@@ -148,7 +154,7 @@ export function agentRun(report) {
     tool("Act", "search", "Find", "a booking link", pass("booking-url"),
       pass("booking-url") ? `In the HTML: ${shortUrl(m.booking)}.` : "Only inside a widget, if at all. I can't see one.", ["booking-url"]);
   }
-  const path = pass("mcp") ? "their MCP server" : pass("openapi") ? "their API" : formOk ? "a form I can submit" : null;
+  const path = pass("mcp") ? "their MCP server" : pass("openapi") ? "their API" : viaCommand ? "the command they document for agents" : formOk ? "a form I can submit" : null;
 
   /* ---- Value before the gate */
   const firstValue = pass("first-value-signs");

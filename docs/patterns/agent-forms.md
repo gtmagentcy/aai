@@ -23,6 +23,22 @@ with no action URL, so an agent can read the form but not send it.
 { "ok": true, "receipt": "TL-48213", "booking": "https://…", "next": "Show the person the receipt." }
 ```
 
+## Or a command, written for agents
+
+A form is one way in. A product a developer's agent installs can document the command instead, and
+the lint's "A way for an agent to start" check (id `agent-form`) passes on either. Put it in a code
+block in `agents.md` (or `llms.txt`), with your own package or host:
+
+```bash
+npx @acme/cli setup --email <their email> --name "<their name>"
+```
+
+or a `curl -X POST https://api.acme.com/...` to your API, or a skill install
+(`npx skills add acme/skills`). Say which step the person approves, if one does: "it emails them a
+confirmation link", "they approve the sign-in code", "they claim the account later". A person in the
+loop is good design; the lint names the step in its evidence and doesn't mark it down. A command in
+prose doesn't count, and outside your own agents.md neither does a package or host that isn't yours.
+
 ## Keep the widget if you like it
 
 Leave the widget for people. Add the endpoint beside it, list it in `agents.md` and `openapi.json`,

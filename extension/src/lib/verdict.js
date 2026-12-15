@@ -9,7 +9,7 @@ const AAI_GAP = {
 /** The fix, in a few words, for the verdict's "biggest win". */
 const WIN = {
   "html-content": "render the text in the HTML", "llms-txt": "an llms.txt", "structured-data": "JSON-LD on the home page", sitemap: "a sitemap",
-  "agent-form": "a form an agent can submit", "booking-url": "a booking or sign-up link in the HTML", openapi: "an OpenAPI file", mcp: "an MCP server",
+  "agent-form": "a form or a documented command an agent can start with", "booking-url": "a booking or sign-up link in the HTML or llms.txt", openapi: "an OpenAPI file", mcp: "an MCP server",
   "agents-md": "an agents.md with the rules", "human-route": "a contact link", https: "HTTPS", "page-weight": "a lighter page",
 };
 
