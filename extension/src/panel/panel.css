@@ -181,8 +181,10 @@ details.check[open] .ck-t small { white-space: normal; }
 .fv-h { margin: 0; font-weight: 500; color: var(--ink); }
 .fv-row { display: flex; flex-direction: column; gap: 2px; }
 .fv-row b { font-weight: 500; color: var(--ink); }
-.fv-q { display: block; color: var(--muted); font-style: italic; quotes: "\201C" "\201D"; word-break: break-word; }
+.fv-q { display: block; color: var(--muted); word-break: break-word; }
+.fv-q q { font-style: italic; quotes: "\201C" "\201D"; }
 .fv-q small, .fv small { font-style: normal; color: var(--muted); }
+.fv-src { display: block; }
 .fv code { font-size: 11.5px; background: #ffffff; border: 1px solid var(--cloud); border-radius: 5px; padding: 0 4px; margin: 0 3px 3px 0; display: inline-block; }
 .fv-note { margin: 0; font-size: 11.5px; color: var(--muted); }
 .ck-links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; font-weight: 500; }

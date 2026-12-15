@@ -522,7 +522,13 @@ function aaiPane() {
 /** "What an agent gets before an account": quoted from the site's own agent files, never invented. */
 function firstValueBlock(fv) {
   if (!fv) return null;
-  const q = (x) => h("q", { class: "fv-q" }, x.quote, h("small", {}, ` · ${x.where}`));
+  // Each quote once: a sentence that says two things (what it creates, and the hand-over) is shown the first time.
+  const shown = new Set();
+  const q = (x) => {
+    if (shown.has(x.quote)) return h("small", { class: "fv-src" }, `(${x.where}, quoted above)`);
+    shown.add(x.quote);
+    return h("span", { class: "fv-q" }, h("q", {}, x.quote), h("small", {}, ` · ${x.where}`));
+  };
   const row = (k, v) => (v ? h("div", { class: "fv-row" }, h("span", { class: "ck-label" }, k), v) : null);
   const t = fv.tools;
   const tools = t ? h("div", {},
