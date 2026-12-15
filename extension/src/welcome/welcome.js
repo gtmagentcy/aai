@@ -37,3 +37,14 @@ for (const id of ["ver", "foot-ver"]) {
 document.getElementById("open-shortcuts").addEventListener("click", () => {
   chrome.tabs.create({ url: "chrome://extensions/shortcuts" }).catch(() => {});
 });
+
+// Copy the CLI command (the click is the user gesture the clipboard API needs).
+const copyCmd = document.getElementById("copy-cmd");
+copyCmd?.addEventListener("click", async () => {
+  const text = document.getElementById("cmd").textContent.trim();
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch { /* not allowed */ }
+  copyCmd.textContent = ok ? "Copied" : "Copy failed";
+  clearTimeout(copyCmd.timer);
+  copyCmd.timer = setTimeout(() => (copyCmd.textContent = "Copy"), 1800);
+});

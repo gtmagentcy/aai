@@ -12,6 +12,7 @@
     "package": "node scripts/package.mjs",
     "load-check": "node scripts/load-check.mjs",
     "welcome": "node scripts/welcome-shot.mjs",
+    "demo": "node scripts/demo-capture.mjs",
     "open": "sh scripts/open.sh"
   }
 }
