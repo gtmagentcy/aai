@@ -152,10 +152,15 @@
     out.push(tool("read", "Read", h, read ? "Readable" : "Empty without JS", !read));
     out.push(tool("read", "Read", h + "/llms.txt", llms ? "Found" : "404", !llms));
     out.push(tool("read", "Read", h + "/agents.md", rules ? "Rules found" : check("agents-md").detail && /found/.test(check("agents-md").detail) ? "No clear rules" : "404", !rules));
-    if (mcp) out.push(tool("mcp", "MCP", h + (report.meta.mcp || ""), "Connected"));
-    var f = report.meta.form;
-    out.push(tool("post", "Find a way to " + j.rule.toLowerCase(), formOk && f ? f.action : h, formOk ? "Form found" : "No agent form", !formOk));
-    if (formOk && rules) {
+    var mcpAt = /^https?:/.test(report.meta.mcp || "") ? report.meta.mcp.replace(/^https?:\/\//, "") : h + (report.meta.mcp || "");
+    if (mcp) out.push(tool("mcp", "MCP", mcpAt, report.meta.mcpAuth ? "Found, sign-in" : "Connected"));
+    var f = report.meta.form, st = !f && report.meta.start;
+    out.push(tool("post", "Find a way to " + j.rule.toLowerCase(), formOk && f ? f.action : st ? st.command : h, formOk ? (st ? "Command found" : "Form found") : "No agent form", !formOk));
+    if (formOk && st) {
+      out.push(ai("<p>I can start this myself: " + esc(form.name) + " documents the command for agents" + (rules ? " and says what agents may do" : "") + "." +
+        (st.human && st.human.length ? " You " + esc(st.human.join(", then ")) + "." : "") + " Go ahead as " + PERSON + "?</p>"));
+      out.push('<div class="cx-ok"><span class="cx-ok-ic"></span><div><b>This works today.</b> An agent can start the job on ' + esc(h) + ".</div></div>");
+    } else if (formOk && rules) {
       out.push(ai("<p>I can do this. " + esc(form.name) + " has a form I can submit and says agents may use it. Send it as " + PERSON + "?</p>"));
       out.push(user("Yes."));
       out.push(tool("post", (f && f.method || "post").toUpperCase(), f ? f.action : h, "Sent"));

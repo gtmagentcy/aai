@@ -73,12 +73,24 @@ function ring(value, max, color, size = 84, stroke = 7) {
   return svg("svg", { width: size, height: size, viewBox: `0 0 ${size} ${size}`, "aria-hidden": "true" },
     svg("circle", { cx: size / 2, cy: size / 2, r, fill: "none", stroke: "#f2f2f2", "stroke-width": stroke }), arc);
 }
-function miniRing(got, of, untested) {
+// documented: an untested dimension whose signs were found. A dashed partial arc, for display only: no points.
+function miniRing(got, of, untested, documented = false) {
   const size = 30, stroke = 4, r = (size - stroke) / 2, c = 2 * Math.PI * r;
   const base = svg("circle", { cx: 15, cy: 15, r, fill: "none", stroke: untested ? "#dddddd" : "#f2f2f2", "stroke-width": stroke, ...(untested ? { "stroke-dasharray": "3 3" } : {}) });
   const kids = [base];
   if (!untested) kids.push(svg("circle", { cx: 15, cy: 15, r, fill: "none", stroke: "#098969", "stroke-width": stroke, "stroke-linecap": got ? "round" : "butt", "stroke-dasharray": `${c * (of ? got / of : 0)} ${c}` }));
-  return h("span", { class: "mini" }, svg("svg", { width: size, height: size, viewBox: "0 0 30 30", "aria-hidden": "true" }, ...kids));
+  else if (documented) {
+    // About two fifths of the ring in short accent dashes: "documented", not a score.
+    const arc = c * 0.4, dash = 3, gap = 2, n = Math.floor(arc / (dash + gap));
+    kids.push(svg("circle", { class: "documented", cx: 15, cy: 15, r, fill: "none", stroke: "#098969", "stroke-width": stroke, "stroke-dasharray": `${Array(n).fill(`${dash} ${gap}`).join(" ")} ${c}` }));
+  }
+  return h("span", { class: `mini${documented ? " is-documented" : ""}` }, svg("svg", { width: size, height: size, viewBox: "0 0 30 30", "aria-hidden": "true" }, ...kids));
+}
+/** "Documented: keyless mode", at most about 40 characters, for the tile and the Value row. */
+function documentedLabel(d, max = 40) {
+  const p = d.signPhrase || "";
+  const s = p ? `Documented: ${p}` : "Documented";
+  return s.length > max ? s.slice(0, max - 1).trimEnd() + "…" : s;
 }
 function bar(got, of, kind = "", untested = false) {
   return h("div", { class: `track ${kind}${untested ? " untested" : ""}` }, untested ? null : h("i", { style: `width:${of ? Math.round((got / of) * 100) : 0}%` }));
@@ -272,8 +284,9 @@ function overview() {
     out.push(h("section", { class: "card", "aria-label": "The five AAI dimensions" },
       h("p", { class: "eyebrow" }, "Five dimensions", h("span", { class: "right" }, ext(`${BRAND.aaiHome}#the-score`, "How it's scored ↗"))),
       h("div", { class: "dims" }, a.dims.map((d) =>
-        h("button", { class: "dim-tile", type: "button", onclick: () => goto("aai", dimId(d.id)), "aria-label": `${d.id}: ${d.untested ? `needs a walk-through${d.signs ? ", signs found" : ""}` : `${fmt(d.got)} of ${d.of}`}. Deep dive.` },
-          miniRing(d.got, d.of, d.untested), h("b", {}, SHORT[d.id]), h("span", {}, d.untested ? (d.signs ? "signs ✓" : "walk-through") : `${fmt(d.got)}/${d.of}`))))));
+        h("button", { class: "dim-tile", type: "button", onclick: () => goto("aai", dimId(d.id)), title: d.untested && d.signs ? `${documentedLabel(d)} · confirm with a walk-through` : undefined,
+          "aria-label": `${d.id}: ${d.untested ? (d.signs ? `${documentedLabel(d)}, not scored: confirm with a walk-through` : "needs a walk-through") : `${fmt(d.got)} of ${d.of}`}. Deep dive.` },
+          miniRing(d.got, d.of, d.untested, d.untested && d.signs), h("b", {}, SHORT[d.id]), h("span", {}, d.untested ? (d.signs ? "documented" : "walk-through") : `${fmt(d.got)}/${d.of}`))))));
   }
 
   out.push(h("button", { class: "run-cta", type: "button", onclick: () => select("run") },
@@ -495,15 +508,39 @@ function aaiPane() {
     const failing = d.checks.filter((c) => !c.pass).length;
     out.push(h("details", { class: "row", id: dimId(d.id) },
       h("summary", {},
-        miniRing(d.got, d.of, d.untested),
-        h("span", { class: "row-t" }, h("b", {}, d.id), h("span", {}, d.untested ? `Needs a walk-through${d.signs ? " · signs found ✓" : " · not in this score"}` : `${fmt(d.got)} of ${d.of} points · ${failing ? `${failing} to fix` : "all pass"}`)),
+        miniRing(d.got, d.of, d.untested, d.untested && d.signs),
+        h("span", { class: "row-t" }, h("b", {}, d.id), h("span", {}, d.untested ? (d.signs ? `${documentedLabel(d)} · confirm with a walk-through` : "Needs a walk-through · not in this score") : `${fmt(d.got)} of ${d.of} points · ${failing ? `${failing} to fix` : "all pass"}`)),
         deepDive()),
       h("div", { class: "row-body" },
         h("p", { class: "row-q" }, d.question, " ", ext(d.learnMore, "The spec ↗")),
+        d.untested && d.signs ? firstValueBlock(a.meta.firstValue) : null,
         h("div", { class: "checks" }, d.checks.map((c) => aaiCheck(c, d))))));
   }
   out.push(h("p", { class: "fine" }, `Lint run on ${a.url} · ${a.meta.pagesChecked.length} page(s) checked`));
   return out;
+}
+/** "What an agent gets before an account": quoted from the site's own agent files, never invented. */
+function firstValueBlock(fv) {
+  if (!fv) return null;
+  // Each quote once: a sentence that says two things (what it creates, and the hand-over) is shown the first time.
+  const shown = new Set();
+  const q = (x) => {
+    if (shown.has(x.quote)) return h("small", { class: "fv-src" }, `(${x.where}, quoted above)`);
+    shown.add(x.quote);
+    return h("span", { class: "fv-q" }, h("q", {}, x.quote), h("small", {}, ` · ${x.where}`));
+  };
+  const row = (k, v) => (v ? h("div", { class: "fv-row" }, h("span", { class: "ck-label" }, k), v) : null);
+  const t = fv.tools;
+  const tools = t ? h("div", {},
+    t.cli ? h("div", {}, h("code", {}, t.cli.package), " ", t.cli.commands.slice(0, 8).map((c) => h("code", { class: "fv-cmd" }, c))) : null,
+    t.mcp ? h("div", {}, `MCP: ${t.mcp.count} tool${t.mcp.count === 1 ? "" : "s"} listed (${t.mcp.names.join(", ")}${t.mcp.count > t.mcp.names.length ? ", …" : ""})${t.mcp.signIn ? ", after the person signs in" : ""}`, h("small", {}, ` · ${t.mcp.where}`)) : null) : null;
+  return h("div", { class: "fv", "aria-label": "What an agent gets before an account" },
+    h("p", { class: "fv-h" }, "What an agent gets before an account"),
+    row("What it creates", fv.creates.length ? h("div", {}, h("b", {}, fv.creates.map((c) => c.phrase).join(" with ")), " ", q(fv.creates[0])) : null),
+    row("Limits", fv.limits.length ? h("div", {}, h("b", {}, fv.limits.map((l) => l.phrase).join(" · ")), " ", q(fv.limits[0])) : null),
+    row("The hand-over", fv.handover.length ? h("div", {}, h("b", {}, `The person ${fv.handover.map((x) => x.how).join(", or ")}`), " ", q(fv.handover[0])) : null),
+    row("Tools", tools),
+    h("p", { class: "fv-note" }, "From the site's own agent files. Not scored: only a walk-through scores value before the gate."));
 }
 function aaiCheck(c, d) {
   const status = c.pass ? "pass" : d.untested ? "info" : "fail";

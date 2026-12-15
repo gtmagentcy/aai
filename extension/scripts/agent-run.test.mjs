@@ -156,7 +156,25 @@ const v = verdict(report({ fail: ["agents-md", "openapi", "sitemap"] }));
 ok(/Biggest win: an agents\.md with the rules \(\+9 AAI\)\./.test(v), `the 9-point fix is named: "${v}"`);
 ok(!/Biggest win/.test(verdict(report())), "nothing to fix, no biggest win");
 
-const all = [best, none, norules, form, blocked, http, down, long, quote, ss].flatMap((x) => x.messages);
+console.log("\nAgent run: what the agent gets before an account, and the start command (0.4.4)");
+const fvMeta = {
+  firstValue: {
+    creates: [{ phrase: "keyless temporary agent", quote: "keyless — temporary agent", where: "agents.md" }],
+    limits: [{ phrase: "~5 free replies", quote: "limited to ~5 free replies", where: "agents.md" }],
+    handover: [{ how: "opens the in-channel claim link", quote: "print an in-channel claim link", where: "agents.md" }],
+    tools: null, sources: ["agents.md"],
+  },
+};
+const fvRun = agentRun(report({ meta: fvMeta }));
+const fvStep = tools(fvRun).find((t) => t.checks.includes("first-value-signs"));
+ok(fvStep.found === "Before any account I can set up a keyless temporary agent (~5 free replies); you open the in-channel claim link to keep it.", `value step says what it gets: "${fvStep.found}"`);
+ok(/no-login path/.test(tools(agentRun(report({ meta: { firstValue: { creates: [], limits: [], handover: [], tools: null } } }))).find((t) => t.checks.includes("first-value-signs")).found), "nothing extractable: the plain sign line");
+const cmdRun = agentRun(report({ fail: ["mcp", "openapi"], meta: { form: null, start: { command: "npx @acme/cli setup", where: "agents.md", kind: "cli", human: ["confirms by email"] } } }));
+const startStep = tools(cmdRun).find((t) => t.checks.includes("agent-form"));
+ok(startStep.found === "I can start it myself: `npx @acme/cli setup`, and you confirm by email.", `the start command and the person's step: "${startStep.found}"`);
+ok(/the command they document for agents/.test(lastAi(cmdRun)), "the answer names the command path");
+
+const all = [best, none, norules, form, blocked, http, down, long, quote, ss, fvRun, cmdRun].flatMap((x) => x.messages);
 ok(all.every((m) => !/undefined|null|NaN|\[object/.test(JSON.stringify(m.text ?? "") + (m.found ?? "") + (m.target ?? ""))), "no undefined/null/NaN in any message");
 
 console.log(failures ? `\n${failures} failing` : "\nAgent run: all pass");

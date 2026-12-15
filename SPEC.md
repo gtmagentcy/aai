@@ -46,12 +46,21 @@ browser and without a person reading the page.
 
 An agent can complete the core job without a screen.
 
-- The core form (demo, quote, sign-up, contact) SHOULD have a real `action` URL that accepts a
-  plain `POST` (or `GET`) without JavaScript, and SHOULD return a machine-readable result.
+- An agent SHOULD have one way to start the core job. Either the core form (demo, quote, sign-up,
+  contact) has a real `action` URL that accepts a plain `POST` (or `GET`) without JavaScript and
+  returns a machine-readable result, or `agents.md` (or `llms.txt`, or a same-site page they link)
+  gives the exact command an agent runs, in a code block: a CLI with a start verb
+  (`npx <your-cli> setup`), a `POST` to the product's own API, or a skill or plugin install. The
+  package or host SHOULD be the product's own. A step a person approves along the way (an email
+  confirmation, a sign-in code, claiming the account later) is good design, and the text SHOULD
+  say which step it is.
 - A booking link SHOULD be present in the HTML, not only inside a widget. For a self-serve product
-  (sign-up, trial, buy), a plain sign-up or start link in the HTML does the same job.
+  (sign-up, trial, buy), a plain sign-up or start link in the HTML does the same job, and so does
+  a sign-up or quickstart link in `llms.txt` or `agents.md`.
 - Endpoints an agent may call SHOULD be described in OpenAPI at `/openapi.json`.
-- Tools SHOULD be exposed over MCP and announced at `/.well-known/mcp.json`.
+- Tools SHOULD be exposed over MCP and announced at `/.well-known/mcp.json`, in
+  `/.well-known/ard.json`, or with the server URL or install line in `agents.md` or `llms.txt`. A
+  server that asks for an OAuth sign-in (a 401 with `WWW-Authenticate`) counts as found.
 
 ### 2.3 Value before the gate (25 points)
 

@@ -30,7 +30,7 @@ The side panel has four views. The design follows the AAI launch brand (tokens, 
 | Dimension (SPEC.md §2) | Points | Checks in the lint |
 |---|---|---|
 | Discover | 20 | content in the HTML 4, AI crawlers allowed 4, llms.txt 4, JSON-LD 4, sitemap (listed in robots.txt or at /sitemap.xml) 4 |
-| Act | 30 | a form an agent can submit 9, a booking link in the HTML (for a self-serve product, a sign-up or start link) 6, OpenAPI 7.5, MCP 7.5 |
+| Act | 30 | a way for an agent to start (a form it can submit, or a start command documented in agents.md or llms.txt) 9, a booking link in the HTML (for a self-serve product, a sign-up or start link; or a start link in llms.txt) 6, OpenAPI 7.5, MCP 7.5 (also found through ard.json or agents.md) |
 | Value before the gate | 25 | not scored from outside: it needs a walk-through. One check reports the signs (a no-login path or claim link in agents.md or llms.txt) at 0 points |
 | Boundaries | 15 | agents.md with permitted and not permitted 9, a route to a person (email, phone, contact, support or help centre) 6 |
 | Trust | 10 | HTTPS 5, HTML under ~1.5 MB 5 |
@@ -41,11 +41,11 @@ The lint runs on the URL in the tab, exactly as the CLI does when given that URL
 
 The SEO score is 17 checks in four weighted groups (Basics 40%, Content 25%, Technical 25%, Sharing 10%), measured on the rendered DOM.
 
-## Scores on 2026-12-14
+## Scores on 2026-12-15
 
 | Page | SEO | AAI (extension) | AAI (CLI, same URL) |
 |---|---|---|---|
-| https://gtmagentcy.com/aai/ | 90/100 | 66/75 Readable | 66/75, every check agrees |
+| https://gtmagentcy.com/aai/ | 90/100 | 75/75 Operable | 75/75, every check agrees (66 before 0.4.4: the start command in agents.md now counts) |
 | https://stripe.com/ | 91/100 | 51/75 Readable | 51/75, every check agrees |
 | fixture `agent-ready` (local http) | 89/100 | 70/75 Operable | 70/75 |
 | fixture `closed` (noindex, GPTBot blocked) | 20/100 | 5/75 Closed, capped | 5/75 |

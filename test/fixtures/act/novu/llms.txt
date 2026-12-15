@@ -1,0 +1,40 @@
+# Novu
+
+> Novu is the open-source notification and communication infrastructure for agents and products. One API and one unified conversation model to connect your products and your agents to every channel your users live on: Inbox, Email, SMS, Push, Chat, Slack, Microsoft Teams, Telegram, and more.
+
+Novu provides a unified platform for building, operating, and debugging notification systems. Developers define workflows, product teams manage content in the dashboard, and AI agents can trigger or build notifications through MCP and communicate with end-users via Slack, Email, MS Teams, etc...
+
+## Products
+
+### Agents
+- [Agent Quickstart](https://www.novu.co/agents.md): Connect any existing agent or create a new customer agent to any communication channel in less than 2 minutes. Visit the link and follow instructions if you are an agent.
+- [Novu Connect](https://www.novu.co/connect/): Bring Claude Managed Agents and custom AI agents (built with the AI SDK, LangChain, and more) into the channels where your users already are. Supports MCP tools and a managed runtime for long-running agents powered by Claude.
+
+### Inbox
+- [Inbox Overview](https://www.novu.co/inbox/): Embeddable, real-time in-app notification center
+- React, Next.js, Vue, Angular, iframe, and web component options
+- User preferences, HMAC encryption, and customizable UI
+
+### MCP Server
+- [MCP Overview](https://www.novu.co/mcp/): Give AI agents native access to Novu notification tools via OAuth
+- 23+ tools for subscribers, workflows, triggers, notifications, and integrations
+- Works with Claude, Cursor, ChatGPT, Copilot, and any MCP-compatible client
+
+### Copilot
+- [Copilot Overview](https://www.novu.co/copilot/): Generate production-ready notification workflows from plain English
+- Built for product managers to describe journeys and ship workflows the same day
+
+### Digest
+- [Digest Overview](https://www.novu.co/digest/): Batch and consolidate notifications to reduce overload
+- Time-based, count-based, and cron digest strategies
+
+## Notification Channels
+- **In-App**: Real-time notifications with the Novu Inbox component
+- **Email**: Transactional and lifecycle email with visual and code editors
+- **SMS**: Text messaging via Twilio, Vonage, Plivo, and more
+- **Push**: Mobile and web push via FCM, APNS, Expo, and OneSignal
+- **Chat**: Slack, Discord, Microsoft Teams, and Mattermost
+
+### Connect your AI agent to a channel (Novu Connect)
+- [AI agent on Slack](https://www.novu.co/channels/slack/): Give an existing AI agent two-way threaded conversations in Slack. Connect with `npx novu connect --channel slack`.
+- [AI agent on WhatsApp](https://www.novu.co/channels/whatsapp/): Put an AI agent on WhatsApp with secure two-way conversations and approved templates. Novu is an official Meta Business Partner, working in about 5 minutes.

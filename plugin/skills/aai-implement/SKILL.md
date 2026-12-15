@@ -42,11 +42,11 @@ the fix text and the prompt. In brief:
 | Check | Points | Fix |
 |---|---|---|
 | ai-crawlers | cap | Remove `Disallow: /` for GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot, Google-Extended (the owner may keep training crawlers out on purpose: ask) |
-| agent-form | 9 | The core form posts to a real `action` URL that accepts a plain POST, with no CAPTCHA on the agent path |
+| agent-form | 9 | A way for an agent to start: the core form posts to a real `action` URL that accepts a plain POST (no CAPTCHA on the agent path), or agents.md gives the exact start command in a code block (`npx <your-cli> setup`, `curl -X POST` to your API), naming any step a person approves |
 | agents-md | 9 | Publish /agents.md |
 | openapi | 7.5 | Publish /openapi.json for the endpoint(s) agents may call |
-| mcp | 7.5 | Publish /.well-known/mcp.json, pointing at an MCP server if there is one |
-| booking-url | 6 | Put the booking link in the HTML, not only inside a widget |
+| mcp | 7.5 | Publish /.well-known/mcp.json (or an ard.json entry, or the install line in agents.md), pointing at an MCP server if there is one |
+| booking-url | 6 | Put the booking link in the HTML, not only inside a widget; for self-serve, a sign-up link in the HTML or a quickstart link in llms.txt |
 | human-route | 6 | A mailto, tel or /contact link in the HTML |
 | https, page-weight | 5 each | HTTPS; keep key pages under ~500 KB of HTML |
 | html-content, llms-txt, structured-data, sitemap | 4 each | Server-render the text; /llms.txt; Organization JSON-LD; /sitemap.xml |
