@@ -50,8 +50,16 @@ An agent can complete the core job without a screen.
   plain `POST` (or `GET`) without JavaScript, and SHOULD return a machine-readable result.
 - A booking link SHOULD be present in the HTML, not only inside a widget. For a self-serve product
   (sign-up, trial, buy), a plain sign-up or start link in the HTML does the same job.
-- Endpoints an agent may call SHOULD be described in OpenAPI at `/openapi.json`.
-- Tools SHOULD be exposed over MCP and announced at `/.well-known/mcp.json`.
+- Endpoints an agent may call SHOULD be described in OpenAPI at `/openapi.json`, or announced where
+  the site already announces its API: a `service-desc` relation in the home page's `Link` header or
+  a `<link>` tag ([RFC 8631](https://www.rfc-editor.org/rfc/rfc8631)), the API catalog at
+  `/.well-known/api-catalog` ([RFC 9727](https://www.rfc-editor.org/rfc/rfc9727)), or a URL in
+  `llms.txt` or `agents.md`.
+- Tools SHOULD be exposed over MCP and announced at `/.well-known/mcp.json`, or announced by the
+  protected-resource document at `/.well-known/oauth-protected-resource`
+  ([RFC 9728](https://www.rfc-editor.org/rfc/rfc9728)), the API catalog, `llms.txt` or `agents.md`.
+  A server that requires a sign-in answers the MCP handshake with `401` or `403`; that is a found
+  server. The lint reads announcements on the site it checks only.
 
 ### 2.3 Value before the gate (25 points)
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Lint: OpenAPI and MCP are found where the site announces them.** The lint only looked at `/openapi.json`, `/.well-known/mcp.json` and `/mcp`, so a site that follows the standards but serves them elsewhere failed both Act checks (15 of 75 points). It now also reads the home page's `Link` header and `<link rel="service-desc">` tags (RFC 8631), `/.well-known/api-catalog` (RFC 9727), `/.well-known/oauth-protected-resource` (RFC 9728), and URLs in `llms.txt` and `agents.md`. OpenAPI is still verified by reading the document. An announced MCP endpoint counts when it answers the handshake, or answers `401` or `403` (a server that wants a sign-in); an unannounced path that answers `401` does not. Same-site URLs only, at most three extra fetches for OpenAPI and two for MCP, and the catalog is fetched once and only when a check would otherwise fail. `meta.openapi` and `meta.mcp` are the announced path; the detail line says where it was announced.
+
 ## 0.4.3 (unreleased)
 
 - **Lint: value before the gate.** `first-value-signs` now also reads the pages the lint already fetched (home and flow pages) and at most two more same-site pages whose link sounds like a way in without an account (playground, sandbox, test mode, try it), found in llms.txt or on the home page. It counts plain claims such as "no signup required", "without an API key", "keyless mode", "public sandbox" or a claim link, and never "free trial", "sign up free", "no credit card required" or "No account? Sign up". Words inside link URLs and negated phrases ("can't … without an account") don't count. `found` names the phrase and where it was: `"keyless mode" in agents.md`. Still a sign worth 0 points; the 75-point scale is unchanged. `estimate().by["Value before the gate"].signs` says whether one was found.
