@@ -19,7 +19,7 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
       const res = await fetchImpl(url, { method, headers: { "user-agent": UA, ...headers }, body, redirect: "follow", signal: ctl.signal });
       clearTimeout(t);
       const text = (await res.text()).slice(0, 2_000_000);
-      return { url: res.url, status: res.status, ok: res.ok, type: res.headers.get("content-type") || "", text };
+      return { url: res.url, status: res.status, ok: res.ok, type: res.headers.get("content-type") || "", link: res.headers.get("link") || "", text };
     } catch (e) {
       return { url: url.href, status: 0, ok: false, type: "", text: "", error: e.name === "AbortError" ? "timeout" : e.message };
     }
@@ -126,34 +126,101 @@ export async function lint(target, { fetch: fetchImpl = globalThis.fetch, userAg
     booking ? booking.href : startLink ? `Self-serve: ${startLink.href.replace(/[?#].*/, "")} (no booking needed)` : selfServe ? "No sign-up or start link in the HTML" : "No scheduling link found",
     selfServe ? "Put a plain sign-up or start link in the HTML (not only behind a script) so an agent can hand it to its person."
       : "Put the booking link in the HTML (not only inside a widget) so an agent can hand it to its person.");
-  let openapi = null;
+  // ---- OpenAPI and MCP: the usual paths first, then where the site itself says they are. Those are the
+  // standard announcements: the home page's Link header and <link rel> tags (RFC 8631), the API catalog
+  // (RFC 9727), the protected-resource document of an MCP server (RFC 9728), and URLs in llms.txt and
+  // agents.md. A URL on another site is never fetched.
+  const agentsOk = agents.ok && !isHtml(agents) && agents.text.trim().length > 20;
+  const rootHost = new URL(home.url).host.replace(/^www\./, "");
+  const sameSite = (h) => h === rootHost || h.endsWith("." + rootHost);
+  const announced = (href, from) => { try { const u = new URL(href, from); return /^https?:$/.test(u.protocol) && sameSite(u.host.replace(/^www\./, "")) ? u : null; } catch { return null; } };
+  const rels = relLinks(home);
+  let catalog; // fetched once, only when an earlier check came up empty
+  const apiCatalog = async () => {
+    if (catalog) return catalog;
+    const rel = rels.find((l) => l.rel === "api-catalog");
+    const r = await get(rel ? rel.href : "/.well-known/api-catalog");
+    let entries = [];
+    try { if (r.ok) entries = JSON.parse(r.text).linkset || []; } catch {}
+    return (catalog = { where: new URL(r.url).pathname, entries: Array.isArray(entries) ? entries : [] });
+  };
+  const fileUrls = [agentsOk && agents, llmsOk && llms].filter(Boolean)
+    .flatMap((f) => [...f.text.matchAll(/https?:\/\/[^\s)<>"'`\]]+|\]\((\/[^)\s]+)\)/g)].map((m) => ({ href: m[1] || m[0].replace(/[.,;:]+$/, ""), from: f.url, where: f === agents ? "agents.md" : "llms.txt" })));
+  // Verified by reading the document, so a page that merely mentions OpenAPI doesn't count.
+  const isOpenApi = (r) => r.ok && /["']?openapi["']?\s*:|["']swagger["']/i.test(r.text.slice(0, 2000));
+
+  let openapi = null, openapiWhere = "";
   for (const p of ["/openapi.json", "/openapi.yaml", "/.well-known/openapi.json", "/swagger.json"]) {
-    const r = await get(p);
-    if (r.ok && /["']?openapi["']?\s*:|["']swagger["']/i.test(r.text.slice(0, 2000))) { openapi = p; break; }
+    if (isOpenApi(await get(p))) { openapi = p; break; }
   }
-  check("Act", "openapi", "An OpenAPI description", !!openapi, openapi ? `Found at ${openapi}` : "No OpenAPI at the usual paths",
-    "Publish /openapi.json for the endpoints an agent may call, even if it is only one. Template: templates/openapi.json");
-  let mcp = null;
+  if (!openapi) {
+    const tried = new Set();
+    const direct = [
+      ...rels.filter((l) => l.rel === "service-desc" || (l.rel === "alternate" && /openapi/i.test(l.type))).map((l) => ({ href: l.href, from: home.url, where: "service-desc link on the home page" })),
+      ...fileUrls.filter((f) => /\/(openapi|swagger)[^/]*\.(json|ya?ml)$/i.test(f.href.split(/[?#]/)[0])).map((f) => ({ ...f, where: `named in ${f.where}` })),
+    ];
+    const fromCatalog = async () => {
+      const c = await apiCatalog();
+      return c.entries.flatMap((e) => (e["service-desc"] || []).map((l) => ({ href: l.href, from: home.url, where: `service-desc in ${c.where}` })));
+    };
+    for (const pass of [direct, null]) {
+      for (const c of pass || await fromCatalog()) {
+        const u = announced(c.href, c.from);
+        if (!u || tried.has(u.href) || tried.size >= 3) continue;
+        tried.add(u.href);
+        if (isOpenApi(await get(u.href))) { openapi = u.pathname; openapiWhere = c.where; break; }
+      }
+      if (openapi) break;
+    }
+  }
+  check("Act", "openapi", "An OpenAPI description", !!openapi, openapi ? `Found at ${openapi}${openapiWhere ? ` (${openapiWhere})` : ""}` : "No OpenAPI at the usual paths, and none announced in a Link header, link tag, API catalog, llms.txt or agents.md",
+    "Publish /openapi.json for the endpoints an agent may call, even if it is only one, or announce it: a <link rel=\"service-desc\"> tag or Link header on the home page, or /.well-known/api-catalog (RFC 9727). Template: templates/openapi.json");
+
+  const INIT = { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "aai-lint", version: "0.1" } } }) };
+  const speaksMcp = (r) => /"serverInfo"|"protocolVersion"/.test(r.text);
+  let mcp = null, mcpWhere = "";
   const mcpCard = await get("/.well-known/mcp.json");
   if (mcpCard.ok && /mcpServers|serverInfo|streamable-http/i.test(mcpCard.text)) mcp = "/.well-known/mcp.json";
+  if (!mcp && speaksMcp(await get("/mcp", INIT))) mcp = "/mcp";
   if (!mcp) {
-    const init = await get("/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "aai-lint", version: "0.1" } } }) });
-    if (/"serverInfo"|"protocolVersion"/.test(init.text)) mcp = "/mcp";
+    // An endpoint the site announces as MCP. A server that wants a sign-in answers the handshake with
+    // 401 or 403 (it exists, it is closed to anonymous callers); that is a found server, not a missing one.
+    const tried = new Set();
+    const isMcpPath = (u) => /(^|\/)mcp\/?$/i.test(u.pathname);
+    const resource = await get("/.well-known/oauth-protected-resource");
+    let resourceUrl = "";
+    try { if (resource.ok) resourceUrl = JSON.parse(resource.text).resource || ""; } catch {}
+    const direct = [
+      { href: resourceUrl, from: home.url, where: "named in /.well-known/oauth-protected-resource" },
+      ...fileUrls.map((f) => ({ ...f, where: `named in ${f.where}` })),
+    ];
+    const fromCatalog = async () => {
+      const c = await apiCatalog();
+      return c.entries.flatMap((e) => [e.anchor, ...(e.item || []).map((l) => l.href)]).filter(Boolean).map((href) => ({ href, from: home.url, where: `listed in ${c.where}` }));
+    };
+    for (const pass of [direct, null]) {
+      for (const c of pass || await fromCatalog()) {
+        const u = c.href && announced(c.href, c.from);
+        if (!u || !isMcpPath(u) || tried.has(u.href) || tried.size >= 2) continue;
+        tried.add(u.href);
+        const r = await get(u.href, INIT);
+        if (speaksMcp(r)) { mcp = u.pathname; mcpWhere = c.where; break; }
+        if (r.status === 401 || r.status === 403) { mcp = u.pathname; mcpWhere = `${c.where}; answers ${r.status} until signed in`; break; }
+      }
+      if (mcp) break;
+    }
   }
-  check("Act", "mcp", "An MCP server an agent can find", !!mcp, mcp ? `Found via ${mcp}` : "No /.well-known/mcp.json and no MCP server at /mcp",
-    "Expose your agent tools over MCP and point to them from /.well-known/mcp.json. Template: templates/.well-known/mcp.json");
+  check("Act", "mcp", "An MCP server an agent can find", !!mcp, mcp ? `Found via ${mcp}${mcpWhere ? ` (${mcpWhere})` : ""}` : "No /.well-known/mcp.json, no MCP server at /mcp, and none announced in /.well-known/oauth-protected-resource, the API catalog, llms.txt or agents.md",
+    "Expose your agent tools over MCP and point to them from /.well-known/mcp.json, or name the endpoint in agents.md or /.well-known/oauth-protected-resource. Template: templates/.well-known/mcp.json");
 
   // ---- Boundaries
-  const agentsOk = agents.ok && !isHtml(agents) && agents.text.trim().length > 20;
   const hasMay = agentsOk && /(may|permitted|allowed|you can)/i.test(agents.text);
   const hasMayNot = agentsOk && /(may not|not permitted|never|do not|don't|must not)/i.test(agents.text);
   check("Boundaries", "agents-md", "agents.md with what agents may and may not do", agentsOk && hasMay && hasMayNot,
     !agentsOk ? "No agents.md at /agents.md" : hasMay && hasMayNot ? "Says what is permitted and what is not" : "agents.md found, but it doesn't list both permitted and not-permitted actions",
     "Publish /agents.md with a Permitted and a Not permitted list, and how to reach a person. Template: templates/agents.md");
   const allLinks = pages.flatMap((p) => links(p.text, p.url));
-  const rootHost = new URL(home.url).host.replace(/^www\./, "");
-  const sameSite = (h) => h === rootHost || h.endsWith("." + rootHost);
   const human = allLinks.find((l) => /^mailto:|^tel:/i.test(l.href))
     || allLinks.find((l) => { try { const u = new URL(l.href); return sameSite(u.host.replace(/^www\./, "")) &&
       (/\/(contact|support|help|sales|talk-to-sales|contact-sales|customer-service)(\b|\/|$)/i.test(u.pathname) || /^(help|support|contact)\./i.test(u.host)); } catch { return false; } });
@@ -265,6 +332,19 @@ export function estimate(checks) {
   total = Math.round(total);
   const band = total >= 90 ? "Designed" : total >= 70 ? "Operable" : total >= 40 ? "Readable" : "Closed";
   return { total, of: 75, capped, band, by };
+}
+/** The `Link` header (RFC 8288) and the `<link>` tags of a fetched page, as [{ rel, href, type }], one per relation. */
+function relLinks(res) {
+  const out = [];
+  const add = (href, rel, type) => { for (const r of (rel || "").toLowerCase().split(/\s+/).filter(Boolean)) out.push({ rel: r, href: decode(href), type: type || "" }); };
+  for (const m of res.link.matchAll(/<([^>]*)>([^,]*(?:"[^"]*"[^,]*)*)/g)) {
+    add(m[1], (m[2].match(/;\s*rel=(?:"([^"]*)"|([^\s;,]+))/i) || []).slice(1).find(Boolean), (m[2].match(/;\s*type=(?:"([^"]*)"|([^\s;,]+))/i) || []).slice(1).find(Boolean));
+  }
+  for (const m of res.text.matchAll(/<link\b[^>]*>/gi)) {
+    const attr = (n) => (m[0].match(new RegExp(`\\b${n}=(?:"([^"]*)"|'([^']*)')`, "i")) || []).slice(1).find((v) => v != null);
+    if (attr("rel") && attr("href")) add(attr("href"), attr("rel"), attr("type"));
+  }
+  return out;
 }
 function decode(s) { return s.replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)); }
 function abs(u, from) { try { return u ? new URL(u, from).href : ""; } catch { return ""; } }
