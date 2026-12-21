@@ -13,6 +13,7 @@
     "load-check": "node scripts/load-check.mjs",
     "welcome": "node scripts/welcome-shot.mjs",
     "demo": "node scripts/demo-capture.mjs",
-    "open": "sh scripts/open.sh"
+    "open": "sh scripts/open.sh",
+    "usage-e2e": "node scripts/usage-e2e.mjs"
   }
 }
