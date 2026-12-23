@@ -25,12 +25,16 @@ node $S/recommend-eval.mjs gtmagentcy.com --providers openai,anthropic,gemini,cl
 
 ## Does the skill trigger? (`claude -p`, Claude Code 2.1.339, sonnet)
 
-1. Plugin loaded with `--plugin-dir plugin`, prompt "Check resend.com for AI agents. Keep the answer
-   short.": with the first description the model answered from WebFetch instead; after the
-   description was front-loaded ("Use this first whenever someone asks to check, score or audit a
-   website ... for AI agents"), it called the plugin's `check_site` MCP tool directly and answered
-   57/75 with the two fixes. All five skills (`aai:aai` and the four others) loaded.
-2. Skill only (a temp plugin with just `skills/aai`, no MCP server), prompt "Is gtmagentcy.com
-   agent-ready? What's its AAI score?": the model invoked the `aai` skill, ran
-   `scripts/aai-check.mjs gtmagentcy.com`, answered 75 / 75 by dimension, named what the scan can't
-   see, and offered the recommendation check without running it (it spends API credits).
+Prompt in every run: "Check resend.com for AI agents. Keep it short." (plus one run with "Is
+gtmagentcy.com agent-ready? What's its AAI score?").
+
+1. **Skill only** (a temp plugin holding just `skills/aai`, no MCP server; the same as copying the
+   folder into `~/.claude/skills/`): the model invoked the `aai` skill, ran
+   `scripts/aai-check.mjs resend.com`, answered 57 / 75 with the table by dimension and the fixes
+   largest first, said what the scan can't see, and offered the recommendation check without running
+   it (it spends API credits). The gtmagentcy.com prompt did the same (75 / 75).
+2. **Full plugin** (`--plugin-dir plugin`, MCP server plus five skills): all five skills loaded
+   (`aai:aai` first). The model called the plugin's `check_site` MCP tool directly instead of the
+   skill and gave a correct, shorter answer without the onboarding steps. With the first draft of the
+   description it did neither and answered from WebFetch; front-loading "check, score or audit a
+   website for AI agents" fixed that.
