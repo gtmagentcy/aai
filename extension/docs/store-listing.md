@@ -25,8 +25,11 @@ Title and description with lengths, URL, canonical, robots and X-Robots-Tag, lan
 THE AAI SCORE
 AAI (Agent Application Interface) is an open spec for whether an AI agent can do a product's job for its person. AAI Lens runs the open AAI lint (github.com/gtmagentcy/aai) on the page and scores the five dimensions: Discover, Act, Value before the gate, Boundaries and Trust. It reads robots.txt, llms.txt, agents.md, the sitemap (including the one robots.txt points to), OpenAPI and MCP files, and looks for a form an agent can submit and a route to a person. The extension gives the same number as `npx @gtmagentcy/aai` for the same URL.
 
-AGENT RUN (NEW)
+AGENT RUN
 Watch how an AI agent would handle the site for a customer, as a short animated chat. A person asks "find out if it's right for me and get me started"; the agent reads the page, robots.txt and llms.txt, looks for an MCP server, an API or a form it can submit, tries for a first result before an account, reads agents.md for what it may do, and ends with its answer to the person ("recommended and set up" or "shortlisted, handed back to you") and the AAI score. Every step comes from the real scan of the page; no AI model is called. Replay and skip controls, keyboard accessible, and it respects reduced motion.
+
+A WELCOME PAGE ON FIRST INSTALL (NEW IN 0.4.2)
+Installing opens a short guide: how to pin AAI Lens, open it (the icon or Alt+Shift+L), what the one-site permission prompt means, a ten-step demo of a real scan, and a tour of every tab. The "?" button in the panel brings it back.
 
 COPY FIX LIST
 One button puts a markdown work order on your clipboard, written for a coding agent: AAI fixes first by points, then SEO, each with what was found and what to change.
@@ -41,7 +44,7 @@ ANONYMOUS USAGE COUNTS (YOU CAN TURN THEM OFF)
 To learn which features help, AAI Lens counts how they are used: a scan finished, a tab opened, the fix list copied, with the score in broad ranges. Never which sites you scan: no URL, site name, page title or IP address is sent or kept. On by default; switch it off on the welcome page or in the panel's Settings, and the queue and the random install id are deleted. Details: https://gtmagentcy.com/aai-lens/privacy/#usage-counts
 ```
 
-**Screenshots** (1280x800, in this folder): `screenshot-1-overview.png`, `screenshot-2-agent-run.png`, `screenshot-3-aai.png`, `screenshot-4-seo.png`, `screenshot-5-connect.png`.
+**Screenshots** (1280x800, in this folder): `screenshot-1-overview.png`, `screenshot-2-agent-run.png`, `screenshot-3-aai.png`, `screenshot-4-seo.png`, `screenshot-5-connect.png`, `screenshot-6-welcome.png` (new in 0.4.2).
 
 **Small promo tile:** `promo-440x280.png` · **Marquee:** `marquee-1400x560.png` · **Store icon:** `store-icon-128.png`
 

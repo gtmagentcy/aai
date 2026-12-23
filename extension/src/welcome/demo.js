@@ -1,5 +1,5 @@
 /**
- * The guided demo at the top of the welcome page: seven steps of AAI Lens
+ * The guided demo at the top of the welcome page: ten steps of AAI Lens
  * checking gtmagentcy.com/aai/, played over real captures of the panel
  * (scripts/demo-capture.mjs writes demo/*.webp and demo/demo.json). Every
  * number in a caption comes from demo.json, i.e. from that scan.

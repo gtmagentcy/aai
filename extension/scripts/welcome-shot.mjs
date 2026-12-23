@@ -103,7 +103,7 @@ try {
   await s.send("Page.bringToFront");
   await s.evaluate("document.getElementById('copy-cmd').click(), 1", { userGesture: true });
   await sleep(300);
-  must((await s.evaluate("navigator.clipboard.readText()")) === "npx @gtmagentcy/aai yoursite.com", "the CLI command's Copy button puts it on the clipboard");
+  must((await s.evaluate("navigator.clipboard.readText()")) === "/plugin marketplace add gtmagentcy/aai", "the plugin command's Copy button puts it on the clipboard");
   must(remote.length === 0, `no network requests${remote.length ? ": " + remote.join(", ") : ""}`);
   must(JSON.parse(await s.evaluate("chrome.permissions.getAll().then((p) => JSON.stringify(p.origins))")).length === 0, "no site access granted or asked for");
 
