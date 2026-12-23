@@ -17,7 +17,7 @@
 // knowledge (no web search), so they show what the model "believes" about the category today.
 
 import { execFile } from "node:child_process";
-import { mkdirSync, writeFileSync, mkdtempSync } from "node:fs";
+import { mkdirSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -97,6 +97,7 @@ const CALL = {
     const a = ["-p", "--model", MODELS["claude-code"], "--system-prompt", system, "--exclude-dynamic-system-prompt-sections",
       "--settings", '{"disableAllHooks":true}', "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--output-format", "json", user];
     return new Promise((res, rej) => execFile("claude", a, { cwd, env, timeout: 180_000, maxBuffer: 10e6 }, (err, out) => {
+      rmSync(cwd, { recursive: true, force: true });
       if (err && !out) return rej(new Error(`claude -p: ${err.message.slice(0, 120)}`));
       try { const d = JSON.parse(out); res({ text: d.result || "", inTok: d.usage?.input_tokens || 0, outTok: d.usage?.output_tokens || 0, cost: d.total_cost_usd || 0 }); }
       catch { rej(new Error("claude -p returned no JSON")); }
