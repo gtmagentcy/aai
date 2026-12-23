@@ -44,7 +44,7 @@ ANONYMOUS USAGE COUNTS (YOU CAN TURN THEM OFF)
 To learn which features help, AAI Lens counts how they are used: a scan finished, a tab opened, the fix list copied, with the score in broad ranges. Never which sites you scan: no URL, site name, page title or IP address is sent or kept. On by default; switch it off on the welcome page or in the panel's Settings, and the queue and the random install id are deleted. Details: https://gtmagentcy.com/aai-lens/privacy/#usage-counts
 ```
 
-**Screenshots** (1280x800, in this folder): `screenshot-1-overview.png`, `screenshot-2-agent-run.png`, `screenshot-3-aai.png`, `screenshot-4-seo.png`, `screenshot-5-connect.png`, `screenshot-6-welcome.png` (new in 0.4.2).
+**Screenshots** (1280x800, in this folder): `screenshot-1-overview.png`, `screenshot-2-agent-run.png`, `screenshot-3-aai.png`, `screenshot-4-seo.png`, `screenshot-5-connect.png` (the store takes at most five; `screenshot-6-welcome.png` is an optional swap for #5).
 
 **Small promo tile:** `promo-440x280.png` · **Marquee:** `marquee-1400x560.png` · **Store icon:** `store-icon-128.png`
 
