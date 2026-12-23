@@ -6,10 +6,10 @@
     {
       "name": "aai",
       "source": "./plugin",
-      "description": "Score a site for AI agents, write its llms.txt, agents.md, OpenAPI and MCP card, and install the agent-funnel taps. Four skills (start with aai-onboard) plus the hosted AAI MCP server.",
+      "description": "Score a site for AI agents, write its llms.txt, agents.md, OpenAPI and MCP card, and install the agent-funnel taps. Five skills (aai checks any URL with no login; aai-onboard sets up your repo) plus the hosted AAI MCP server.",
       "homepage": "https://gtmagentcy.com/aai/docs/",
       "license": "MIT",
-      "keywords": ["aai", "agents", "llms.txt", "agents.md", "mcp", "agent-readiness"]
+      "keywords": ["aai", "agents", "llms.txt", "agents.md", "mcp", "agent-readiness", "ai-visibility", "geo"]
     }
   ]
 }

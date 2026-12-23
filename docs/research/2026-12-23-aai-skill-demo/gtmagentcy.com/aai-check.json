@@ -1,0 +1,89 @@
+{
+  "url": "https://gtmagentcy.com/",
+  "checked": "2026-12-23T15:52:47.144Z",
+  "source": "mcp",
+  "score": 75,
+  "of": 75,
+  "band": "Operable",
+  "capped": false,
+  "dimensions": [
+    {
+      "dimension": "Discover",
+      "got": 20,
+      "of": 20,
+      "untested": false,
+      "what": "can an agent find and read you",
+      "lost": 0,
+      "reasons": []
+    },
+    {
+      "dimension": "Act",
+      "got": 30,
+      "of": 30,
+      "untested": false,
+      "what": "can it do the one job for its person (form, booking, API, MCP)",
+      "lost": 0,
+      "reasons": []
+    },
+    {
+      "dimension": "Value before the gate",
+      "got": 0,
+      "of": 0,
+      "untested": true,
+      "signs": true,
+      "what": "does it get a real result before signup (needs a walk-through, not scored here)",
+      "lost": 0,
+      "reasons": []
+    },
+    {
+      "dimension": "Boundaries",
+      "got": 15,
+      "of": 15,
+      "untested": false,
+      "what": "does it know what it may do and how to reach a person",
+      "lost": 0,
+      "reasons": []
+    },
+    {
+      "dimension": "Trust",
+      "got": 10,
+      "of": 10,
+      "untested": false,
+      "what": "is it safe and cheap to read",
+      "lost": 0,
+      "reasons": []
+    }
+  ],
+  "fixes": [],
+  "passing": [
+    "Content is in the HTML",
+    "AI crawlers are allowed",
+    "llms.txt",
+    "Structured data",
+    "Sitemap",
+    "A form an agent can submit",
+    "A booking link in the HTML",
+    "An OpenAPI description",
+    "An MCP server an agent can find",
+    "agents.md with what agents may and may not do",
+    "A route to a person",
+    "Says what an agent can do before an account",
+    "HTTPS",
+    "Cheap to read"
+  ],
+  "onboarding": {
+    "connect_mcp": "claude mcp add --transport http aai https://gtmagentcy.com/api/aai/mcp",
+    "plugin": [
+      "/plugin marketplace add gtmagentcy/aai",
+      "/plugin install aai@gtmagentcy"
+    ],
+    "lens": "https://chromewebstore.google.com/detail/aai-lens-seo-meta-+-aai-s/hclbfhglfogjnkdgkkfgjfhakodjeobk",
+    "next": [
+      "aai-implement: make the fixes in the site's repo",
+      "aai-measure: see which agents visit and where they stop",
+      "aai-onboard: the guided setup with a saved profile and weekly check-ins"
+    ],
+    "book_call": "https://calendar.app.google/7zY1nTEAh1uwyrjU6"
+  },
+  "note": "AAI scan estimate, 75 of 100 points tested. Not an official or certified score. Value before the gate needs a walk-through."
+}

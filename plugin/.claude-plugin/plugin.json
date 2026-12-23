@@ -1,7 +1,7 @@
 {
   "name": "aai",
   "version": "0.4.3",
-  "description": "AAI (Agent Application Interface): score a site for AI agents, fix it in your repo, and measure the agent funnel.",
+  "description": "AAI (Agent Application Interface): check any site for AI agents with the aai skill (score explained, ranked fixes, and whether ChatGPT, Claude and Gemini recommend it), fix it in your repo, and measure the agent funnel.",
   "author": {
     "name": "GTMagentcy",
     "email": "netanel@gtmagentcy.com",

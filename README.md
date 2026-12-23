@@ -11,6 +11,10 @@ patterns, and the chat-flow component we use to show it.
 > Status: **spec v0.2, package 0.4.3** (December 2026). The weights and the patterns will change as
 > more products are built and scored. Issues and pull requests are how they change.
 
+**Try it in Claude Code, no login:** `/plugin marketplace add gtmagentcy/aai`, then
+`/plugin install aai@gtmagentcy`, then ask "aai check yoursite.com". Or from a terminal:
+`npx @gtmagentcy/aai yoursite.com`.
+
 ## Why it matters
 
 The funnel now runs through an agent first. Someone asks Claude, ChatGPT, Perplexity or a coding
@@ -144,7 +148,12 @@ AAI is also a hosted MCP server, no install and no auth: `https://gtmagentcy.com
 (score a site, get the fix per check, draft its llms.txt, agents.md, OpenAPI and MCP card).
 
 - **Claude Code:** `/plugin marketplace add gtmagentcy/aai`, then `/plugin install aai@gtmagentcy`.
-  That adds the server and four skills: `aai-onboard` (start here), `aai-audit`, `aai-implement`, `aai-measure` ([plugin/](plugin)).
+  That adds the server and five skills: `aai` (check any URL: the score explained, the fixes in order,
+  and an opt-in "will ChatGPT, Claude, Gemini recommend you?" test), `aai-onboard` (guided setup in
+  your repo), `aai-audit`, `aai-implement`, `aai-measure` ([plugin/](plugin)). Then ask: "aai check example.com".
+- **Only the `aai` skill, any Agent Skills runtime:** copy [plugin/skills/aai/](plugin/skills/aai)
+  into your skills folder (Claude Code: `~/.claude/skills/aai/`). It needs no install and no login:
+  it calls the hosted server over HTTPS.
 - **Claude, ChatGPT, Codex, Cursor, VS Code:** setup for each at
   [gtmagentcy.com/aai/docs](https://gtmagentcy.com/aai/docs/).
 
