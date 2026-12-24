@@ -19,5 +19,8 @@
     "agent-readiness"
   ],
   "icon": ".claude-plugin/icon.png",
-  "privacyPolicyUrl": "https://gtmagentcy.com/aai/docs/privacy.html"
+  "documentationUrl": "https://gtmagentcy.com/aai/docs/claude-code.html",
+  "supportUrl": "https://github.com/gtmagentcy/aai/issues",
+  "privacyPolicyUrl": "https://gtmagentcy.com/aai/docs/privacy.html",
+  "termsOfServiceUrl": "https://gtmagentcy.com/aai/docs/terms.html"
 }
