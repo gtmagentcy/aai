@@ -8,7 +8,7 @@ result before anyone is asked to sign up. Every product already has one. This re
 designing it on purpose: the definition, an open spec, a lint you can run on any site, templates,
 patterns, and the chat-flow component we use to show it.
 
-> Status: **spec v0.2, package 0.4.3** (December 2026). The weights and the patterns will change as
+> Status: **spec v0.2, package 0.5.0** (December 2026). The weights and the patterns will change as
 > more products are built and scored. Issues and pull requests are how they change.
 
 **Try it in Claude Code, no login:** `/plugin marketplace add gtmagentcy/aai`, then
@@ -57,13 +57,15 @@ The full definition and scoring are in [SPEC.md](SPEC.md).
 
 ## Quick start
 
-**1. Check your site and open the app** (public pages only, no dependencies, Node 20+):
+**1. Check your site and open the app** (public pages only, nothing else to install, Node 20+):
 
 ```sh
 npx @gtmagentcy/aai example.com
 ```
 
-The terminal prints every check with a fix. Then a local app opens at `http://localhost:4319`:
+The terminal shows the scan as it happens, then every check with a fix and the score. Then a local app opens at `http://localhost:4319`:
+
+![The scan in the terminal](docs/img/terminal-scan.gif)
 
 - **The agent's view.** Your site in two chats, side by side: what an agent does on it today,
   built from the real checks, and the same job once your AAI is built.
@@ -82,6 +84,8 @@ The terminal prints every check with a fix. Then a local app opens at `http://lo
 |---|---|
 | `--dir ./public` | Lets the app save the files into that folder (it asks before replacing) |
 | `--no-open` | Report only, no app |
+| `--no-intro` | Skips the welcome scene (also `AAI_NO_INTRO=1`) |
+| `--no-motion` | The plain report, no animation (also `AAI_NO_MOTION=1`). Pipes, CI, Node 20 and small terminals get it anyway |
 | `--json` | Machine-readable result, no app |
 | `--strict` | Exit 1 if any check fails, no app (for CI) |
 | `--port 4319` | Port for the app (next free one if taken) |
