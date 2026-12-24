@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * aai: check a site's AAI, build the files, and measure the agent funnel. No dependencies; Node 20+.
+ * aai: check a site's AAI, build the files, and measure the agent funnel. Nothing to install; Node 20+.
  *
  *   aai example.com                    lint the site, then open the dashboard at http://localhost:4319
  *   aai serve                          the dashboard and collector, no lint (Funnel, Install, Ask)
@@ -21,7 +21,9 @@ const cmd = pos[0];
 if (!cmd || flags.has("--help")) {
   console.log(`usage:
   aai <url> [--dir <folder>]        lint a site, then open the dashboard
-                                    (--json, --strict or --no-open: report only)
+                                    (--json, --strict or --no-open: report only;
+                                     --no-intro: skip the welcome;
+                                     --no-motion: the plain report)
   aai serve [--host 0.0.0.0]        dashboard + collector
   aai import <access.log> --site <key>
   aai demo                          demo site + simulated agents

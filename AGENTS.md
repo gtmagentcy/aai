@@ -52,7 +52,10 @@ Only touch public pages. The lint never submits a form or creates anything on th
   from source.
 - `node --test test/`: unit and end-to-end tests. Run them before any commit.
 
-No dependencies. Node 20+. Keep it that way: no npm packages in `lib/`, `collector/`, `taps/`, `pixel/`.
+The published package installs no dependencies. Node 20+. Keep it that way: no npm packages in `lib/`,
+`collector/`, `taps/`, `pixel/` or `cli/lint.mjs`. The one exception is the animated terminal report in
+`cli/ui/` (Ink and React, dev dependencies), bundled into `cli/dist/ui.mjs` by `npm run build:ui`. From a
+clone, run `npm ci && npm run build:ui` to see it; without that the plain report prints.
 
 ## Where things are
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 (2026-12-24)
+
+- **CLI: animated terminal report**, built with [Ink](https://github.com/vadimdemedes/ink). A short welcome over the clouds of the launch film (`--no-intro` skips it), then the real requests stream past while the agent from the launch film flies along the five dimensions (its eye turns amber when a file is missing), then each dimension fills with its checks and the score counts up. Bundled, so installing AAI still pulls in no packages. `--no-motion` or `AAI_NO_MOTION=1` prints the plain report, which pipes, CI, Node 20 and small terminals always get. `--json`, `--strict` and exit codes are unchanged.
+
 ## 0.4.3 (unreleased)
 
 - **`aai` skill:** one entry point for any Agent Skills runtime. One URL in: the score explained by dimension, the ranked fixes from `get_fix`, and the next steps (connect the MCP server, AAI Lens, the other skills, a call). Runs over the hosted MCP server with no install, falls back to the CLI (`scripts/aai-check.mjs`). Opt-in add-on `scripts/recommend-eval.mjs`: asks ChatGPT, Claude, Gemini and Perplexity two or three buyer questions and reports whether each recommends the site, at what rank, which competitors instead, and why. Capped at 10 calls.
