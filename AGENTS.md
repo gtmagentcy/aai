@@ -24,6 +24,18 @@ tracker (three taps, a local dashboard, an MCP server). MIT for code, CC BY 4.0 
 
 Only touch public pages. The lint never submits a form or creates anything on the site.
 
+## Check a site from inside an agent
+
+- The `aai` skill ([plugin/skills/aai/SKILL.md](plugin/skills/aai/SKILL.md)) is the entry point:
+  one URL in, the score explained, the fixes in order, the next steps. `node
+  plugin/skills/aai/scripts/aai-check.mjs <url>` runs the same flow from a shell (hosted MCP server
+  first, CLI fallback). `plugin/skills/aai/scripts/recommend-eval.mjs <url>` is the opt-in check of
+  whether ChatGPT, Claude, Gemini and Perplexity recommend the site; it spends the person's API
+  credits, so run it only when they ask.
+- Install in Claude Code: `/plugin marketplace add gtmagentcy/aai`, then `/plugin install aai@gtmagentcy`
+  (the skill, four more skills and the hosted MCP server).
+- The hosted MCP server, no auth: `claude mcp add --transport http aai https://gtmagentcy.com/api/aai/mcp`.
+
 ## The dashboard's MCP server
 
 `POST http://localhost:4319/mcp` (Streamable HTTP, stateless, read-only). Tools: `lint_site`,

@@ -15,7 +15,9 @@ Run it on any site (public pages only, Node 20+, no dependencies):
 
 ## Use it from an agent
 
-- [The MCP server](https://github.com/gtmagentcy/aai/blob/main/docs/mcp.md): lint a site, read the funnel, list flows and their status; setup for Claude Code, Codex and Cursor
+- [The `aai` skill](https://github.com/gtmagentcy/aai/blob/main/plugin/skills/aai/SKILL.md): check any URL from Claude Code or any Agent Skills runtime, no install and no login: the score explained by dimension, the ranked fixes, next steps, and an opt-in test of whether ChatGPT, Claude and Gemini recommend the site or its competitors. Install: `/plugin marketplace add gtmagentcy/aai` then `/plugin install aai@gtmagentcy`, or copy `plugin/skills/aai/` into your skills folder
+- Hosted MCP server, no auth: `https://gtmagentcy.com/api/aai/mcp` (`check_site`, `get_fix`, `generate_files`, `get_pattern`, `get_template`, `get_install_snippet`, `search_docs`). Claude Code: `claude mcp add --transport http aai https://gtmagentcy.com/api/aai/mcp`
+- [The MCP server: lint a site, read the funnel, list flows and their status; setup for Claude Code, Codex and Cursor
 - [AGENTS.md](https://github.com/gtmagentcy/aai/blob/main/AGENTS.md): the agent guide to this repo and its commands
 
 ## Build
