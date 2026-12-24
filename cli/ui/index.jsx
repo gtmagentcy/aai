@@ -16,7 +16,8 @@ export async function scanWithUi(target, { lint, fetch = globalThis.fetch, stdou
     work = lint(target, { fetch: watchFetch(fetch, scan.requests) }).then((r) => { scan.result = r; }, (e) => { error = e; scan.failed = true; });
   };
   if (!intro) begin();
-  await render(<Scan scan={scan} colors={theme()} begin={begin} />, { stdout }).waitUntilExit();
+  // The CLI has already decided this terminal gets the animation, so Ink needn't guess from CI variables.
+  await render(<Scan scan={scan} colors={theme()} begin={begin} />, { stdout, interactive: !!stdout.isTTY }).waitUntilExit();
   await work;
   if (error) throw error;
   return scan.result;
