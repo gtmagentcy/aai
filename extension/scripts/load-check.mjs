@@ -54,6 +54,20 @@ const stateJs = `JSON.stringify({ state: document.body.dataset.state, access: do
   report: window.__report ? { aai: window.__report.aai && window.__report.aai.total, limited: !!window.__report.limited, requests: window.__report.requests.length, verdict: window.__report.verdict } : null,
   asked: window.__permRequests || null })`;
 
+/**
+ * Since 0.4.2 an install opens the welcome page in a new tab. Wait for it and
+ * close it, so it can't take the active tab from the page under test.
+ */
+async function closeWelcome(port, id) {
+  const url = `chrome-extension://${id}/src/welcome/welcome.html`;
+  for (let i = 0; i < 40; i++) {
+    const t = (await targets(port)).find((x) => x.type === "page" && x.url === url);
+    if (t) { await closeTab(port, t.id); await sleep(200); return true; }
+    await sleep(250);
+  }
+  return false;
+}
+
 /** Part 1: the shipped build, no site access until the person allows it. */
 async function accessChecks(id) {
   const man = JSON.parse(await (await swSession(id)).evaluate("JSON.stringify(chrome.runtime.getManifest())"));
@@ -152,6 +166,8 @@ try {
   // ROOT=<unzipped package> checks the packaged copy instead of the working tree.
   const { id } = await browser.send("Extensions.loadUnpacked", { path: process.env.ROOT || root });
   console.log("✓ extension installed:", id);
+  if (!(await closeWelcome(PORT, id))) throw new Error("the install didn't open the welcome page");
+  console.log("✓ the install opened the welcome page (closed for the checks below)");
 
   let worker;
   for (let i = 0; i < 40 && !worker; i++) {
@@ -178,6 +194,7 @@ try {
   console.log("\nPart 2: scans, with the test flag (a pre-granted temp copy; Allow answered by a shim)");
   pre = await pregrantedCopy(process.env.ROOT || root);
   const scanId = (await browser.send("Extensions.loadUnpacked", { path: pre })).id;
+  await closeWelcome(PORT, scanId);
   (await swSession(scanId)).close();
 
   for (const url of urls) {
