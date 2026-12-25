@@ -27,6 +27,20 @@ const shipped = process.env.ROOT || here;
 const root = await pregrantedCopy(shipped);
 console.log(`Test flag: QA runs on a pre-granted copy of ${shipped} (${root}); Chrome's permission prompt can't be clicked over CDP.`);
 const PORT = 9446;
+
+/**
+ * Since 0.4.2 an install opens the welcome page in a new tab. Wait for it and
+ * close it, so it can't take the active tab from the page under test.
+ */
+async function closeWelcome(port, id) {
+  const url = `chrome-extension://${id}/src/welcome/welcome.html`;
+  for (let i = 0; i < 40; i++) {
+    const t = (await targets(port)).find((x) => x.type === "page" && x.url === url);
+    if (t) { await closeTab(port, t.id); await sleep(200); return true; }
+    await sleep(250);
+  }
+  return false;
+}
 const out = join(here, ".test-out");
 await mkdir(join(here, "docs/qa"), { recursive: true });
 await mkdir(out, { recursive: true });
@@ -53,6 +67,18 @@ const slow = await serve(async (req, res) => {
   await sleep(25000);
   res.writeHead(404); res.end();
 });
+// A stand-in for the usage collector (src/lib/usage.js): every batch the extension sends lands here.
+const usageHits = [];
+const usageSrv = await serve((req, res) => {
+  let body = "";
+  req.on("data", (c) => (body += c));
+  req.on("end", () => {
+    usageHits.push({ url: req.url, headers: req.headers, body });
+    res.writeHead(200, { "access-control-allow-origin": "*", "content-type": "application/json" });
+    res.end('{"ok":true}');
+  });
+});
+const USAGE = `http://127.0.0.1:${usageSrv.address().port}/e`;
 const M = `http://127.0.0.1:${main.address().port}`;
 const S = `http://127.0.0.1:${slow.address().port}`;
 await writeFile("/tmp/aai-lens-qa-file.html", "<!doctype html><title>local file</title><h1>file</h1>");
@@ -96,11 +122,14 @@ try {
   const version = await waitForCdp(PORT);
   const browser = await session(version.webSocketDebuggerUrl);
   const { id } = await browser.send("Extensions.loadUnpacked", { path: root });
+  await closeWelcome(PORT, id);
   let worker;
   for (let i = 0; i < 40 && !worker; i++) { worker = (await targets(PORT)).find((t) => t.type === "service_worker" && t.url.startsWith(`chrome-extension://${id}/`)); if (!worker) await sleep(250); }
   rec("service worker starts", !!worker, worker?.url);
   const sw = await session(worker.webSocketDebuggerUrl);
   await sw.send("Runtime.enable");
+  // Measurement on (the default), sent to the local stand-in instead of the collector.
+  await sw.evaluate(`chrome.storage.local.set({ usage_test_endpoint: ${JSON.stringify(USAGE)} }).then(() => 1)`);
   sw.on((m) => {
     if (m.method === "Runtime.exceptionThrown") results.errors.sw.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
     if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") results.errors.sw.push(m.params.args.map((a) => a.value ?? a.description).join(" "));
@@ -212,13 +241,13 @@ try {
   // Keyboard
   await hs.evaluate("document.activeElement && document.activeElement.blur(); window.scrollTo(0,0); 1");
   const seen = [];
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 14; i++) {
     await hs.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
     await hs.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
     seen.push(await hs.evaluate("(() => { const a = document.activeElement; return a ? (a.id || a.dataset.tab || a.tagName.toLowerCase() + (a.className ? '.' + String(a.className).split(' ')[0] : '')) : '' })()"));
   }
   const focusVisible = await hs.evaluate("getComputedStyle(document.activeElement, ':focus-visible').outlineStyle !== 'none'");
-  rec("keyboard: Tab reaches rescan, tabs, score rings, dimension tiles and rows", ["rescan", "overview"].every((x) => seen.includes(x)) && seen.some((x) => /ring-btn/.test(x)) && seen.some((x) => /summary/.test(x)), seen.join(" → "));
+  rec("keyboard: Tab reaches welcome, rescan, tabs, score rings, dimension tiles and rows", ["welcome", "rescan", "overview"].every((x) => seen.includes(x)) && seen.some((x) => /ring-btn/.test(x)) && seen.some((x) => /summary/.test(x)), seen.join(" → "));
   rec("keyboard: focus ring visible", focusVisible);
   await hs.evaluate("document.querySelector('[data-tab=overview]').focus(), 1");
   await hs.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
@@ -399,6 +428,24 @@ try {
     ps.close();
   } else rec("side panel follows the active tab", false, `could not open the side panel: ${opened}`);
 
+  // Anonymous usage counts: with measurement on, the scans above were counted, and no request
+  // to the collector carries a scanned site, a URL or a page title.
+  const uc = await newTab(PORT, `chrome-extension://${id}/src/panel/blank.html`);
+  const us = await session(uc.webSocketDebuggerUrl);
+  await waitFor(us, "!!(window.chrome && chrome.runtime)", 10000);
+  await us.evaluate("chrome.runtime.sendMessage({ type: 'usage-flush' }).catch(() => 1), 1");
+  await sleep(2000);
+  us.close();
+  await closeTab(PORT, uc.id);
+  const evs = usageHits.flatMap((h) => { try { return JSON.parse(h.body).events; } catch { return []; } });
+  const hosts = [...SITES.map(([, u]) => new URL(u).hostname), "127.0.0.1", "localhost", "stripe.com", "gtmagentcy.com", "aai-lens-qa-file"];
+  const leaks = usageHits.filter((h) => hosts.some((x) => h.body.includes(x.replace(/^www\./, ""))) || /https?:|www\./i.test(h.body));
+  const names = [...new Set(evs.map((e) => e.ev))].sort();
+  results.usage = { requests: usageHits.length, events: evs.length, names };
+  rec("usage counts on: scans are counted (scan_done, panel events)", evs.length > 0 && names.includes("scan_done"), `${usageHits.length} request(s), ${evs.length} events: ${names.join(", ")}`);
+  rec("usage counts never carry a scanned host, a URL or a title", !leaks.length && evs.every((e) => !e.p || !JSON.stringify(e.p).match(/[a-z0-9-]+\.[a-z]{2,}/i)), leaks.length ? leaks.map((h) => h.body.slice(0, 200)).join(" | ") : `checked ${hosts.length} hosts in ${usageHits.length} request(s)`);
+  rec("usage requests carry no cookie and no referrer", usageHits.every((h) => !h.headers.cookie && !h.headers.referer), "");
+
   results.errors.swCount = results.errors.sw.length;
   rec("no errors in the service worker for the whole run", !results.errors.sw.length, results.errors.sw.join(" | ").slice(0, 300));
   sw.close();
@@ -406,6 +453,7 @@ try {
 } finally {
   chrome.kill();
   main.close();
+  usageSrv.close();
   slow.closeAllConnections?.();
   slow.close();
   await sleep(300);

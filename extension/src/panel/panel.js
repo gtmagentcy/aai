@@ -754,6 +754,7 @@ $("copy-fixes").addEventListener("click", async () => {
 });
 $("open-connect").addEventListener("click", openConnect);
 $("rescan").addEventListener("click", () => scan(true));
+$("welcome").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("src/welcome/welcome.html") }).catch(() => {}));
 $("error-retry").addEventListener("click", () => scan(true));
 $("access-allow").addEventListener("click", allowSite);
 $("access-page").addEventListener("click", () => scan(true, "page"));

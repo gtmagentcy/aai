@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.gtmagentcy/aai",
+  "title": "AAI: Agent Application Interface",
+  "description": "Score any website for AI agents, get the fixes, and draft its llms.txt and agents.md. No login.",
+  "version": "0.4.3",
+  "websiteUrl": "https://gtmagentcy.com/aai/docs/",
+  "repository": {
+    "url": "https://github.com/gtmagentcy/aai",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://gtmagentcy.com/api/aai/mcp"
+    }
+  ]
+}

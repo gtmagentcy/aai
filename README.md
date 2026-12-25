@@ -8,8 +8,12 @@ result before anyone is asked to sign up. Every product already has one. This re
 designing it on purpose: the definition, an open spec, a lint you can run on any site, templates,
 patterns, and the chat-flow component we use to show it.
 
-> Status: **spec v0.2, package 0.4.3** (December 2026). The weights and the patterns will change as
+> Status: **spec v0.2, package 0.5.0** (December 2026). The weights and the patterns will change as
 > more products are built and scored. Issues and pull requests are how they change.
+
+**Try it in Claude Code, no login:** `/plugin marketplace add gtmagentcy/aai`, then
+`/plugin install aai@gtmagentcy`, then ask "aai check yoursite.com". Or from a terminal:
+`npx @gtmagentcy/aai yoursite.com`.
 
 ## Why it matters
 
@@ -53,13 +57,15 @@ The full definition and scoring are in [SPEC.md](SPEC.md).
 
 ## Quick start
 
-**1. Check your site and open the app** (public pages only, no dependencies, Node 20+):
+**1. Check your site and open the app** (public pages only, nothing else to install, Node 20+):
 
 ```sh
 npx @gtmagentcy/aai example.com
 ```
 
-The terminal prints every check with a fix. Then a local app opens at `http://localhost:4319`:
+The terminal shows the scan as it happens, then every check with a fix and the score. Then a local app opens at `http://localhost:4319`:
+
+![The scan in the terminal](docs/img/terminal-scan.gif)
 
 - **The agent's view.** Your site in two chats, side by side: what an agent does on it today,
   built from the real checks, and the same job once your AAI is built.
@@ -78,6 +84,8 @@ The terminal prints every check with a fix. Then a local app opens at `http://lo
 |---|---|
 | `--dir ./public` | Lets the app save the files into that folder (it asks before replacing) |
 | `--no-open` | Report only, no app |
+| `--no-intro` | Skips the welcome scene (also `AAI_NO_INTRO=1`) |
+| `--no-motion` | The plain report, no animation (also `AAI_NO_MOTION=1`). Pipes, CI, Node 20 and small terminals get it anyway |
 | `--json` | Machine-readable result, no app |
 | `--strict` | Exit 1 if any check fails, no app (for CI) |
 | `--port 4319` | Port for the app (next free one if taken) |
@@ -144,7 +152,12 @@ AAI is also a hosted MCP server, no install and no auth: `https://gtmagentcy.com
 (score a site, get the fix per check, draft its llms.txt, agents.md, OpenAPI and MCP card).
 
 - **Claude Code:** `/plugin marketplace add gtmagentcy/aai`, then `/plugin install aai@gtmagentcy`.
-  That adds the server and four skills: `aai-onboard` (start here), `aai-audit`, `aai-implement`, `aai-measure` ([plugin/](plugin)).
+  That adds the server and five skills: `aai` (check any URL: the score explained, the fixes in order,
+  and an opt-in "will ChatGPT, Claude, Gemini recommend you?" test), `aai-onboard` (guided setup in
+  your repo), `aai-audit`, `aai-implement`, `aai-measure` ([plugin/](plugin)). Then ask: "aai check example.com".
+- **Only the `aai` skill, any Agent Skills runtime:** copy [plugin/skills/aai/](plugin/skills/aai)
+  into your skills folder (Claude Code: `~/.claude/skills/aai/`). It needs no install and no login:
+  it calls the hosted server over HTTPS.
 - **Claude, ChatGPT, Codex, Cursor, VS Code:** setup for each at
   [gtmagentcy.com/aai/docs](https://gtmagentcy.com/aai/docs/).
 

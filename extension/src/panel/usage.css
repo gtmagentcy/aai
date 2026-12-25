@@ -1,0 +1,11 @@
+/* The settings popover (the anonymous usage-counts switch), kept out of panel.css. */
+.settings-pop { position: fixed; inset: 52px 12px auto auto; margin: 0; width: min(300px, calc(100vw - 24px)); padding: 14px; border: 1px solid var(--mist); border-radius: 12px; background: var(--white); color: var(--body, #26292b); box-shadow: rgba(8, 9, 10, 0.1) 0 10px 30px -8px, rgba(0, 0, 0, 0.05) 0 1px 3px; font-size: 12.5px; line-height: 1.5; }
+.settings-h { margin: 0 0 10px; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.usage-toggle { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.usage-t { color: var(--muted); }
+.usage-t b { display: block; color: var(--ink); font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+.usage-toggle input { appearance: none; flex: none; width: 30px; height: 18px; margin: 1px 0 0; border-radius: 99px; background: var(--cloud); position: relative; cursor: pointer; transition: background .15s; }
+.usage-toggle input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--white); box-shadow: rgba(0,0,0,.2) 0 1px 2px; transition: transform .15s; }
+.usage-toggle input:checked { background: var(--accent); }
+.usage-toggle input:checked::after { transform: translateX(12px); }
+@media (prefers-reduced-motion: reduce) { .usage-toggle input, .usage-toggle input::after { transition: none; } }

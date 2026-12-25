@@ -1,0 +1,144 @@
+{
+  "url": "https://resend.com/",
+  "checked": "2026-12-23T15:48:25.845Z",
+  "source": "mcp",
+  "score": 57,
+  "of": 75,
+  "band": "Readable",
+  "capped": false,
+  "dimensions": [
+    {
+      "dimension": "Discover",
+      "got": 20,
+      "of": 20,
+      "untested": false,
+      "what": "can an agent find and read you",
+      "lost": 0,
+      "reasons": []
+    },
+    {
+      "dimension": "Act",
+      "got": 21,
+      "of": 30,
+      "untested": false,
+      "what": "can it do the one job for its person (form, booking, API, MCP)",
+      "lost": 9,
+      "reasons": [
+        "A form an agent can submit (9 pts): No form an agent can submit with a plain POST. The agent can recommend you but can't book, quote or sign up for its person."
+      ]
+    },
+    {
+      "dimension": "Value before the gate",
+      "got": 0,
+      "of": 0,
+      "untested": true,
+      "signs": false,
+      "what": "does it get a real result before signup (needs a walk-through, not scored here)",
+      "lost": 0,
+      "reasons": [
+        "Says what an agent can do before an account (0 pts): Nothing says what an agent can get before an account. Not scored by the scan, but it's where agents drop off."
+      ]
+    },
+    {
+      "dimension": "Boundaries",
+      "got": 6,
+      "of": 15,
+      "untested": false,
+      "what": "does it know what it may do and how to reach a person",
+      "lost": 9,
+      "reasons": [
+        "agents.md with what agents may and may not do (9 pts): No /agents.md saying what agents may and may not do, so a careful agent stops or a careless one guesses."
+      ]
+    },
+    {
+      "dimension": "Trust",
+      "got": 10,
+      "of": 10,
+      "untested": false,
+      "what": "is it safe and cheap to read",
+      "lost": 0,
+      "reasons": []
+    }
+  ],
+  "fixes": [
+    {
+      "id": "agent-form",
+      "dimension": "Act",
+      "label": "A form an agent can submit",
+      "points": 9,
+      "found": "No form with a real action target on 4 page(s) checked",
+      "why": "No form an agent can submit with a plain POST. The agent can recommend you but can't book, quote or sign up for its person.",
+      "fix": "Give your core form (demo, quote, sign-up) a real action URL that accepts a plain POST, and say so in agents.md. See docs/patterns/agent-forms.md",
+      "prompt": "Make the core form (demo, quote or sign-up) submittable by an agent: a real action URL that accepts a plain POST, named fields, no CAPTCHA on the agent path; require approvedByUser: true and the person's own email for agent submissions. Document it in agents.md.",
+      "template": null,
+      "pattern": {
+        "name": "agent-forms",
+        "url": "https://github.com/gtmagentcy/aai/blob/main/docs/patterns/agent-forms.md"
+      },
+      "docs": "https://gtmagentcy.com/aai/docs/checks.html#agent-form"
+    },
+    {
+      "id": "agents-md",
+      "dimension": "Boundaries",
+      "label": "agents.md with what agents may and may not do",
+      "points": 9,
+      "found": "No agents.md at /agents.md",
+      "why": "No /agents.md saying what agents may and may not do, so a careful agent stops or a careless one guesses.",
+      "fix": "Publish /agents.md with a Permitted and a Not permitted list, and how to reach a person. Template: templates/agents.md",
+      "prompt": "Write /agents.md from the AAI template: Permitted, Not permitted, Ask your person first, How to call it (with one full example request), When you hit a wall, Facts agents get wrong. Link it from llms.txt.",
+      "template": {
+        "name": "agents.md",
+        "content": "# Agent guide: Your Product\n\nThis file is for AI agents acting for a person. If that is you, here is what you can do.\n\n## Permitted\n\n- Read every page and quote it, with a link.\n- <The no-login first value>, e.g. create a development instance with `create_dev_instance` (MCP).\n  No account needed. Test mode only.\n- <The core job>, e.g. book a demo for your person with `POST /api/demo`, using their own email,\n  after they have seen the request and said yes.\n- Create an account for your person with `POST /api/agent-signup`, with their own email, after\n  they said yes. Verification goes to their inbox.\n\n## Not permitted\n\n- Don't submit with a made-up, placeholder or third-party email.\n- Don't start a paid plan, add a payment method, or move to production.\n- Don't invite other people to the account.\n- Don't scrape at volume. The endpoints above are the API for agents.\n\n## Ask your person first\n\nAnything that creates an account, books time, costs money, or shares their data.\n\n## How to call it\n\n- OpenAPI: https://yourproduct.com/openapi.json\n- MCP: https://yourproduct.com/.well-known/mcp.json\n- Every write needs `\"approvedByUser\": true`; requests without it are refused.\n\n## When you hit a wall\n\nEmail <support@yourproduct.com> or send your person to <booking link>.\n\n## Facts agents get wrong\n\n- <pricing model>\n- <regions>\n- <what you don't do>\n"
+      },
+      "pattern": {
+        "name": "boundaries",
+        "url": "https://github.com/gtmagentcy/aai/blob/main/docs/patterns/boundaries.md"
+      },
+      "docs": "https://gtmagentcy.com/aai/docs/checks.html#agents-md"
+    },
+    {
+      "id": "first-value-signs",
+      "dimension": "Value before the gate",
+      "label": "Says what an agent can do before an account",
+      "points": 0,
+      "found": "No sign of a no-login path in llms.txt, 4 page(s)",
+      "why": "Nothing says what an agent can get before an account. Not scored by the scan, but it's where agents drop off.",
+      "fix": "Design one first result an agent can reach with no login, then ask for the account with a claim link. See docs/patterns/agent-sign-up.md",
+      "prompt": "Find the smallest real result this product can give an agent's person with no account (a quote, a sandbox key, a preview, available slots). Propose how to expose it (MCP tool or endpoint) and how a claim link turns it into an account. Don't build it until I agree.",
+      "template": null,
+      "pattern": {
+        "name": "mcp-first-value",
+        "url": "https://github.com/gtmagentcy/aai/blob/main/docs/patterns/mcp-first-value.md"
+      },
+      "docs": "https://gtmagentcy.com/aai/docs/checks.html#first-value-signs"
+    }
+  ],
+  "passing": [
+    "Content is in the HTML",
+    "AI crawlers are allowed",
+    "llms.txt",
+    "Structured data",
+    "Sitemap",
+    "A start link in the HTML",
+    "An OpenAPI description",
+    "An MCP server an agent can find",
+    "A route to a person",
+    "HTTPS",
+    "Cheap to read"
+  ],
+  "onboarding": {
+    "connect_mcp": "claude mcp add --transport http aai https://gtmagentcy.com/api/aai/mcp",
+    "plugin": [
+      "/plugin marketplace add gtmagentcy/aai",
+      "/plugin install aai@gtmagentcy"
+    ],
+    "lens": "https://chromewebstore.google.com/detail/aai-lens-seo-meta-+-aai-s/hclbfhglfogjnkdgkkfgjfhakodjeobk",
+    "next": [
+      "aai-implement: make the fixes in the site's repo",
+      "aai-measure: see which agents visit and where they stop",
+      "aai-onboard: the guided setup with a saved profile and weekly check-ins"
+    ],
+    "book_call": "https://calendar.app.google/7zY1nTEAh1uwyrjU6"
+  },
+  "note": "AAI scan estimate, 75 of 100 points tested. Not an official or certified score. Value before the gate needs a walk-through."
+}
